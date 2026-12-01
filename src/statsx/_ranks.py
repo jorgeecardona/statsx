@@ -1,4 +1,4 @@
-"""Rank helper shared by the rank tests."""
+"""Rank helpers shared by the rank tests and the ROC area."""
 
 from __future__ import annotations
 
@@ -19,3 +19,13 @@ def midranks(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         ranks[order[start : stop + 1]] = 0.5 * (start + stop) + 1.0
         start = stop + 1
     return ranks
+
+
+def mann_whitney_u(low: npt.NDArray[np.float64], high: npt.NDArray[np.float64]) -> float:
+    """Return the number of pairs where the value of ``high`` is above the value of ``low``.
+
+    A tied pair counts as a half. Divided by ``low.size * high.size`` it is the area under the
+    ROC curve of a score that should be higher in ``high``.
+    """
+    ranks = midranks(np.concatenate([low, high]))
+    return float(ranks[low.size :].sum() - high.size * (high.size + 1) / 2.0)

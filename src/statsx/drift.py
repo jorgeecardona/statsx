@@ -55,7 +55,7 @@ import numpy as np
 import numpy.typing as npt
 
 from statsx import _accel
-from statsx._ranks import midranks
+from statsx._ranks import mann_whitney_u
 
 KS_EXACT_LIMIT = 10_000
 """Largest ``n * m`` for which the KS p-value is exact (without ties)."""
@@ -327,8 +327,7 @@ def classifier_test(  # noqa: PLR0913 (settings are keyword-only)
 
     s_a, s_b = score(test_a), score(test_b)
     n1, n2 = len(s_a), len(s_b)
-    ranks = midranks(np.concatenate([s_a, s_b]))
-    u = float(ranks[n1:].sum() - n2 * (n2 + 1) / 2.0)
+    u = mann_whitney_u(s_a, s_b)
     auc = u / (n1 * n2)
     _, counts = np.unique(np.concatenate([s_a, s_b]), return_counts=True)
     total = n1 + n2

@@ -82,7 +82,7 @@ Each method follows a published paper, and its module docstring lists the refere
 [methods pages](https://cardona-oss.gitlab.io/statsx/methods/intervals/) state the model,
 the formulas and the guarantee.
 
-Of the 35 method modules, 21 import the Rust extension `statsx._accel`, 8 import it through
+Of the 36 method modules, 21 import the Rust extension `statsx._accel`, 9 import it through
 another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysvalid`,
 `groupsequential`, `identify`, `multiple`, `rating`).
 
@@ -95,7 +95,8 @@ another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysval
 - Calibration: reliability, Brier decomposition, Platt scaling, isotonic regression.
 - Accuracy of a yes/no test from a 2x2 table: sensitivity, specificity, likelihood ratios,
   predictive values, post-test probability over a range of pre-test probabilities.
-- Accuracy of a score: likelihood ratios per band, with an option that keeps them monotone.
+- Accuracy of a score: likelihood ratios per band, with an option that keeps them monotone, ROC
+  points, area under the curve (AUC) with an interval, paired comparison of two AUCs.
 - Design: power, sample size, minimum detectable effect, group sequential bounds.
 - Sequential: confidence sequences, e-values, Thompson sampling, best-arm identification.
 - Distributions: fits from sufficient statistics, goodness of fit at an effective sample size.

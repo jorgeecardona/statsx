@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per band of a score, each with an interval. `ScoreBands.from_scores` counts the bands from scores
   and cut points. `monotone="increasing"` or `"decreasing"` also gives ratios that never go the wrong
   way along the score. Those have no interval.
+- The new `statsx.roc` has `roc_curve` (the ROC points of a score), `auc` (the area under the curve
+  with an interval) and `compare_auc` (the test of two areas measured on the same people). `auc`
+  raises when the two groups do not overlap, because no interval exists then, and warns for a group
+  under 10 people.
 
 ## [0.1.87] - 2026-11-27
 
