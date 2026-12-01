@@ -86,6 +86,13 @@ ResampleUnit = IID | Stratified | Clustered | Block
 
 IntervalMethod = Literal["percentile", "basic", "bca"]
 
+Statistic = Callable[[npt.NDArray[np.float64]], float | npt.NDArray[np.float64]]
+"""Maps observations to a number, or with ``vectorized=True`` a stack of resamples to one
+number per resample."""
+
+_CHUNK = 1 << 22
+"""Most numbers gathered at a time for a vectorized statistic (32 MB of float64)."""
+
 
 @dataclass(frozen=True, slots=True)
 class BootstrapResult:
@@ -109,15 +116,29 @@ def _kind(unit: ResampleUnit) -> tuple[str, npt.NDArray[np.int64] | None, int]:
             return "block", None, length
 
 
-def bootstrap(  # noqa: PLR0913 (the last three are keyword-only settings)
+def _in_chunks(
+    values: npt.NDArray[np.float64], rows: npt.NDArray[np.intp], statistic: Statistic
+) -> npt.NDArray[np.float64]:
+    """Return a vectorized ``statistic`` of ``values[rows]``, gathered a chunk of rows at a time."""
+    per_resample = max(1, rows.shape[1] * int(np.prod(values.shape[1:], dtype=np.int64)))
+    step = max(1, _CHUNK // per_resample)
+    parts = [
+        np.asarray(statistic(values[rows[start : start + step]]), dtype=np.float64).reshape(-1)
+        for start in range(0, rows.shape[0], step)
+    ]
+    return np.concatenate(parts) if parts else np.empty(0, dtype=np.float64)
+
+
+def bootstrap(  # noqa: PLR0913 (the last five are keyword-only settings)
     data: npt.ArrayLike,
-    statistic: Callable[[npt.NDArray[np.float64]], float],
+    statistic: Statistic,
     unit: ResampleUnit,
     *,
     n_resamples: int = 2000,
     level: float = 0.95,
     method: IntervalMethod = "percentile",
     seed: int = 0,
+    vectorized: bool = False,
 ) -> BootstrapResult:
     """Return the statistic on ``data`` with a bootstrap interval from the replicates.
 
@@ -134,11 +155,17 @@ def bootstrap(  # noqa: PLR0913 (the last three are keyword-only settings)
             ``IID`` or ``Clustered`` resampling, since the jackknife drops one observation or
             one cluster.
         seed: Seed of the Rust generator; the same seed gives the same result.
+        vectorized: When True, ``statistic`` gets a stack of resamples, shape (resamples, n,
+            ...), and returns one number per resample. The resamples and the result are the
+            same as with False; a statistic written on whole arrays is faster. The stack is
+            passed in chunks of at most 32 MB. Not for ``Clustered``, whose resamples differ
+            in length.
 
     Raises:
         ValueError: If ``data`` is empty, labels do not match the data length, the block length
             is outside [1, n], there are fewer than 2 clusters, ``level`` is not in (0, 1),
-            ``method`` is unknown, or ``"bca"`` is asked with ``Stratified`` or ``Block``.
+            ``method`` is unknown, ``"bca"`` is asked with ``Stratified`` or ``Block``, or
+            ``vectorized`` is asked with ``Clustered``.
     """
     if not 0.0 < level < 1.0:
         raise ValueError(f"level must be in (0, 1), got {level}")
@@ -149,17 +176,24 @@ def bootstrap(  # noqa: PLR0913 (the last three are keyword-only settings)
             "bca needs a jackknife over observations or clusters: use IID or Clustered, "
             f"not {type(unit).__name__}"
         )
+    if vectorized and isinstance(unit, Clustered):
+        raise ValueError("vectorized needs resamples of one length: not Clustered")
     values = np.asarray(data, dtype=np.float64)
     n = values.shape[0] if values.ndim > 0 else 0
     kind, labels, block_length = _kind(unit)
     indices, offsets = _accel.bootstrap_indices(
         n, kind, n_resamples, seed, labels=labels, block_length=block_length
     )
-    replicates = np.array(
-        [statistic(values[indices[offsets[r] : offsets[r + 1]]]) for r in range(n_resamples)],
-        dtype=np.float64,
-    )
-    estimate = float(statistic(values))
+    if vectorized:
+        rows = indices.astype(np.intp).reshape(n_resamples, -1)
+        replicates = _in_chunks(values, rows, statistic)
+        estimate = float(np.asarray(statistic(values[None])).reshape(-1)[0])
+    else:
+        replicates = np.array(
+            [statistic(values[indices[offsets[r] : offsets[r + 1]]]) for r in range(n_resamples)],
+            dtype=np.float64,
+        )
+        estimate = float(statistic(values))
     lower, upper = _interval(
         replicates,
         estimate,
@@ -168,6 +202,7 @@ def bootstrap(  # noqa: PLR0913 (the last three are keyword-only settings)
         values=values,
         statistic=statistic,
         unit=unit,
+        vectorized=vectorized,
     )
     return BootstrapResult(
         estimate=Estimate(
@@ -189,8 +224,9 @@ def _interval(  # noqa: PLR0913 (all the inputs of one interval, keyword-only)
     level: float,
     method: IntervalMethod,
     values: npt.NDArray[np.float64],
-    statistic: Callable[[npt.NDArray[np.float64]], float],
+    statistic: Statistic,
     unit: ResampleUnit,
+    vectorized: bool = False,
 ) -> tuple[float, float]:
     tail = (1.0 - level) / 2.0
     match method:
@@ -208,7 +244,7 @@ def _interval(  # noqa: PLR0913 (all the inputs of one interval, keyword-only)
             # Keep the proportion inside (0, 1): z0 is infinite when no replicate is on one side.
             half = 0.5 / float(replicates.size)
             z0: float = normal.inv_cdf(min(max(below, half), 1.0 - half))
-            a = _acceleration(values, statistic, unit)
+            a = _acceleration(values, statistic, unit, vectorized=vectorized)
             probs = [
                 normal.cdf(z0 + (z0 + z) / (1.0 - a * (z0 + z)))
                 for z in (normal.inv_cdf(tail), normal.inv_cdf(1.0 - tail))
@@ -219,8 +255,10 @@ def _interval(  # noqa: PLR0913 (all the inputs of one interval, keyword-only)
 
 def _acceleration(
     values: npt.NDArray[np.float64],
-    statistic: Callable[[npt.NDArray[np.float64]], float],
+    statistic: Statistic,
     unit: ResampleUnit,
+    *,
+    vectorized: bool = False,
 ) -> float:
     """Return the BCa acceleration from the jackknife, dropping one observation or cluster."""
     n = values.shape[0]
@@ -231,7 +269,10 @@ def _acceleration(
     else:
         everyone = np.arange(n, dtype=np.int64)
         drops = [np.delete(everyone, i) for i in range(n)]
-    jack = np.array([statistic(values[keep]) for keep in drops], dtype=np.float64)
+    if vectorized:
+        jack = _in_chunks(values, np.array(drops, dtype=np.intp).reshape(n, -1), statistic)
+    else:
+        jack = np.array([statistic(values[keep]) for keep in drops], dtype=np.float64)
     centred = jack.mean() - jack
     denominator = 6.0 * math.pow(float(np.sum(centred**2)), 1.5)
     return 0.0 if denominator == 0.0 else float(np.sum(centred**3) / denominator)

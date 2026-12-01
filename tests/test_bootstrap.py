@@ -2,7 +2,15 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from statsx.bootstrap import IID, Block, Clustered, Stratified, bootstrap
+from statsx.bootstrap import (
+    IID,
+    Block,
+    Clustered,
+    IntervalMethod,
+    ResampleUnit,
+    Stratified,
+    bootstrap,
+)
 
 
 def test_the_result_records_the_resample_unit_for_each_of_the_four_units() -> None:
@@ -131,3 +139,39 @@ def test_bca_is_refused_for_units_the_jackknife_cannot_serve() -> None:
         bootstrap(data, np.mean, IID(), method="studentized")  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="level"):
         bootstrap(data, np.mean, IID(), level=1.0)
+
+
+def test_a_vectorized_statistic_gives_the_same_result_from_a_stack_of_resamples() -> None:
+    data = np.random.default_rng(5).normal(size=(40, 3))
+    shapes: list[tuple[int, ...]] = []
+
+    def one(sample: npt.NDArray[np.float64]) -> float:
+        return float(np.mean(sample[:, 0] * sample[:, 1]) - np.median(sample[:, 2]))
+
+    def stack(samples: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        shapes.append(samples.shape)
+        return np.mean(samples[:, :, 0] * samples[:, :, 1], axis=1) - np.median(
+            samples[:, :, 2], axis=1
+        )
+
+    cases: list[tuple[ResampleUnit, IntervalMethod]] = [
+        (IID(), "percentile"),
+        (IID(), "bca"),
+        (Block(5), "basic"),
+    ]
+    for unit, method in cases:
+        plain = bootstrap(data, one, unit, n_resamples=300, seed=2, method=method)
+        fast = bootstrap(data, stack, unit, n_resamples=300, seed=2, method=method, vectorized=True)
+        assert fast.replicates == pytest.approx(plain.replicates)
+        assert fast.estimate.estimate == pytest.approx(plain.estimate.estimate)
+        assert fast.estimate.interval.lower == pytest.approx(plain.estimate.interval.lower)
+        assert fast.estimate.interval.upper == pytest.approx(plain.estimate.interval.upper)
+    assert (300, 40, 3) in shapes  # all resamples at once
+    assert (40, 39, 3) in shapes  # the jackknife of the BCa interval
+
+
+def test_vectorized_is_refused_for_clusters() -> None:
+    with pytest.raises(ValueError, match="not Clustered"):
+        bootstrap(
+            np.arange(6.0), lambda s: s.mean(axis=1), Clustered([0, 0, 1, 1, 2, 2]), vectorized=True
+        )

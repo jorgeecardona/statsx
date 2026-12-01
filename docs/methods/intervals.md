@@ -55,6 +55,10 @@ The interval method is `percentile` (the quantiles of the replicates), `basic` (
 around the estimate) or `bca` (corrected for bias and skew, with the acceleration from a jackknife).
 `bca` needs `IID` or `Clustered`, since the jackknife drops one observation or one cluster.
 
+With `vectorized=True` the statistic gets all resamples as one array of shape (resamples, n, ...) and
+returns one number per resample. The resamples and the result are the same. A statistic written on
+whole arrays is faster. It is not available for `Clustered`, whose resamples differ in length.
+
 ## What it assumes
 
 - Proportion: the trials are independent and share one success probability.

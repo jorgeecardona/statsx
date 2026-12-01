@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with an interval) and `compare_auc` (the test of two areas measured on the same people). `auc`
   raises when the two groups do not overlap, because no interval exists then, and warns for a group
   under 10 people.
+- The new `statsx.reliability` has `cronbach_alpha` and `mcdonald_omega` for an array with one row
+  per person and one column per item. Each returns the reliability of the sum score with a bootstrap
+  interval over people. Omega is omega total under one factor, fitted by maximum likelihood.
+  `fit_one_factor` gives the loadings from a covariance matrix. The functions refuse a missing value
+  (unless `missing="listwise"`), a constant item and too few items or people. They warn for an item
+  that goes against the others, for a Heywood case and for fewer than 100 people.
+- `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
+  one array. The result is the same, and a statistic written on whole arrays is faster.
 
 ## [0.1.87] - 2026-11-27
 

@@ -7,6 +7,9 @@ All three measures compare the agreement seen with the agreement expected by cha
 agreement, 0 is the level of chance, and a negative value is worse than chance. Each function returns an
 `Estimate` with a percentile bootstrap interval that resamples the items.
 
+Krippendorff's alpha is not Cronbach's alpha. For the reliability of the sum of the items of a
+questionnaire, see [Reliability of a sum score](reliability.md).
+
 | Function | Raters | Ratings | Use when |
 |---|---|---|---|
 | `cohen_kappa` | two | labels | two raters rate every item. `weights="linear"` or `"quadratic"` makes a near miss count less than a far miss, for ordered categories |

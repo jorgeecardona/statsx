@@ -101,6 +101,7 @@ nav:
       - Intervals for a proportion, an effect size and any statistic: methods/intervals.md
       - Accuracy of a yes/no test against a reference: methods/accuracy.md
       - Accuracy of a score against a reference: methods/score-accuracy.md
+      - "Reliability of a sum score: alpha and omega": methods/reliability.md
       - Plan a run, power, sample size and allocation: methods/design.md
       - Time to finish a task: methods/duration.md
       - Backtest a count forecast: methods/backtest.md

@@ -71,6 +71,7 @@ you trust a number.
 | A likelihood ratio and a range of pre-test probabilities | The post-test probability for each, with a band | `statsx.accuracy` | [Accuracy of a yes/no test against a reference](methods/accuracy.md) |
 | The counts of a score in bands, with and without the condition | A likelihood ratio per band with an interval, and ratios kept monotone in the score | `statsx.scorebands` | [Accuracy of a score against a reference](methods/score-accuracy.md) |
 | One score per person and who has the condition | ROC points, the area under the curve with an interval, and a test of two areas on the same people | `statsx.roc` | [Accuracy of a score against a reference](methods/score-accuracy.md) |
+| The answers of each person to each item of a questionnaire | The reliability of the sum score: Cronbach's alpha and McDonald's omega, with intervals | `statsx.reliability` | [Reliability of a sum score](methods/reliability.md) |
 
 ## Bayes and decisions
 
