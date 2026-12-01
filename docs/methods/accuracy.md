@@ -2,8 +2,9 @@
 
 Use this when a test gives yes or no, a reference standard says who has the condition, and you have
 the four counts. `diagnostic_accuracy(TwoByTwo(...))` returns sensitivity, specificity, both
-likelihood ratios and the diagnostic odds ratio, each with an interval. The module is
-`statsx.accuracy`.
+likelihood ratios and the diagnostic odds ratio, each with an interval.
+`post_test_probability(likelihood_ratio, pre_test)` returns the probability of the condition after a
+test result, over the pre-test probabilities you give, with a band. The module is `statsx.accuracy`.
 
 ## The table
 
@@ -60,6 +61,39 @@ interval has no part for its uncertainty.
 In a study that did sample people without looking at the reference, the PPV is also the proportion
 \(TP / (TP + FP)\): use `proportion_interval(TP, TP + FP)`.
 
+## Post-test probability over a range of pre-test probabilities
+
+Call `post_test_probability(likelihood_ratio, pre_test)` once per test result:
+
+- `r.lr_positive` gives the probability of the condition after a positive result.
+- `r.lr_negative` gives the probability of the condition after a negative result. This is
+  \(1 - NPV\), not the NPV.
+
+`pre_test` is one probability or an array of them, each in (0, 1). There is no default. For each
+pre-test probability \(p\) and likelihood ratio \(LR\):
+
+\[
+\text{post-test odds} = \frac{p}{1 - p} \, LR, \qquad
+\text{post-test probability} = \frac{p \, LR}{p \, LR + 1 - p} .
+\]
+
+The result is a `PostTestCurve` with the arrays `pre_test`, `post_test`, `lower` and `upper`. The band
+at \(p\) is the interval of the likelihood ratio put through the same formula.
+
+What the band covers. The formula rises with \(LR\) at every \(p\). So the band holds the whole true
+curve exactly when the interval holds the true likelihood ratio. The band has the coverage of that
+interval for all pre-test probabilities at once, and it is as good or as poor as that interval (see
+the coverage table below).
+
+What the band leaves out. Only the sampling error of the likelihood ratio is in it. The band is too
+narrow when:
+
+- The pre-test probability is itself an estimate. The function takes it as known.
+- The likelihood ratio differs between the people of the study and the people you test.
+
+The function takes any likelihood ratio that is an `Estimate`, not only one from a 2x2 table. An end
+of 0 gives a probability of 0, and an infinite end gives 1.
+
 ## Zero cells
 
 With a zero cell, a likelihood ratio or the odds ratio is 0 or not defined, and the log method has no
@@ -114,13 +148,17 @@ with a complex design, resample the sampling units with `statsx.bootstrap`.
   the counts are biased.
 - The prevalence you give for `ppv` and `npv` is the prevalence where the test will be used, and it is
   known.
+- Each pre-test probability you give to `post_test_probability` is known, and the likelihood ratio of
+  the study holds for the person tested.
 - The samples are large enough for the log method. See the coverage table above.
 
 ## What the library checks and does not check
 
 Checked: each cell is finite and at least 0, there is at least one person with the condition and one
 without, the level and the prevalence are in (0, 1), and the method is known. A zero cell, a cell
-under 5 and a weighted count each give a warning and a line in `cautions`.
+under 5 and a weighted count each give a warning and a line in `cautions`. In
+`post_test_probability`, each pre-test probability is in (0, 1) and the likelihood ratio and the ends
+of its interval are at least 0.
 
 Not checked:
 
@@ -128,6 +166,8 @@ Not checked:
 - That the people of the study are like the people you will test.
 - That weighted totals are effective sample sizes.
 - That an interval has its stated coverage for your counts.
+- That the `Estimate` you pass to `post_test_probability` is a likelihood ratio.
+- That a pre-test probability is right. The band has no part for its error.
 
 ## Example
 
@@ -175,6 +215,33 @@ With a likelihood ratio of 4.9, a positive result at a prevalence of 5% gives a 
 about 21%. In the second table the interval of LR+ is very wide: one false positive more or less
 changes it a lot.
 
+The post-test probability over five pre-test probabilities, for each result:
+
+```python
+from statsx.accuracy import post_test_probability
+
+grid = [0.01, 0.05, 0.2, 0.5, 0.8]
+positive = post_test_probability(r.lr_positive, grid)
+negative = post_test_probability(r.lr_negative, grid)
+print("pre-test  after a positive result  after a negative result")
+for i, p in enumerate(grid):
+    print(
+        f"{p:8.2f}  {positive.post_test[i]:.3f} [{positive.lower[i]:.3f}, {positive.upper[i]:.3f}]"
+        f"     {negative.post_test[i]:.3f} [{negative.lower[i]:.3f}, {negative.upper[i]:.3f}]"
+    )
+print(positive.assumption)
+```
+
+```text
+pre-test  after a positive result  after a negative result
+    0.01  0.047 [0.041, 0.055]     0.001 [0.001, 0.003]
+    0.05  0.206 [0.181, 0.234]     0.007 [0.004, 0.013]
+    0.20  0.552 [0.512, 0.592]     0.032 [0.017, 0.060]
+    0.50  0.831 [0.808, 0.853]     0.118 [0.065, 0.205]
+    0.80  0.952 [0.944, 0.959]     0.348 [0.218, 0.507]
+pre-test probability taken as known; band from the interval of the likelihood ratio only; people are independent; one chance of a positive test with the condition and one without; log method, large samples; holds only for people like those of the study
+```
+
 ## Checked in the tests
 
 - The worked example gives LR+ about 4.9 and LR- about 0.13, and the three log-method intervals match
@@ -182,6 +249,10 @@ changes it a lot.
 - Sensitivity and specificity have the interval of `proportion_interval`.
 - The predictive values follow Bayes' rule, and their intervals match the logit formulas of Mercaldo,
   Lau and Zhou (2007).
+- The post-test probability follows Bayes' rule written with sensitivity and specificity, and its band
+  at each pre-test probability is the interval of the predictive value there.
+- On 300 simulated tables, the band holds the true curve exactly when the interval holds the true
+  likelihood ratio.
 - A zero cell adds 0.5 to every cell and says so. A cell under 5 warns, or raises with
   `small_cells="refuse"`.
 - Weighted counts give the weighted estimates and a warning.

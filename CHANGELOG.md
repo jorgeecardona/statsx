@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   both likelihood ratios and the diagnostic odds ratio of a yes/no test, each with an interval, and
   the predictive values at a prevalence you give. It warns on a zero cell, a cell under 5 and
   weighted counts.
+- `post_test_probability(likelihood_ratio, pre_test)` in `statsx.accuracy` gives the probability of
+  the condition after a test result for each pre-test probability you give, with a band. There is no
+  default pre-test probability. The band covers the error of the likelihood ratio only.
 
 ## [0.1.87] - 2026-11-27
 

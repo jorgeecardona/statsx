@@ -94,7 +94,7 @@ another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysval
 - Decisions: Monte Carlo cost, expected value of information, break-even.
 - Calibration: reliability, Brier decomposition, Platt scaling, isotonic regression.
 - Accuracy of a yes/no test from a 2x2 table: sensitivity, specificity, likelihood ratios,
-  predictive values.
+  predictive values, post-test probability over a range of pre-test probabilities.
 - Design: power, sample size, minimum detectable effect, group sequential bounds.
 - Sequential: confidence sequences, e-values, Thompson sampling, best-arm identification.
 - Distributions: fits from sufficient statistics, goodness of fit at an effective sample size.

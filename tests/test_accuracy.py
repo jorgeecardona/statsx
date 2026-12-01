@@ -7,14 +7,16 @@ import pytest
 
 from statsx.accuracy import (
     DiagnosticAccuracy,
+    PostTestCurve,
     SmallCellWarning,
     TwoByTwo,
     WeightedCountWarning,
     diagnostic_accuracy,
+    post_test_probability,
 )
 from statsx.errors import UnfittableInput
 from statsx.proportion import proportion_interval
-from statsx.result import Estimate
+from statsx.result import Estimate, Interval
 
 # Counts rebuilt from Spitzer et al. (2006): sensitivity 65/73, specificity 731/892.
 SPITZER = TwoByTwo(true_positives=65, false_positives=161, false_negatives=8, true_negatives=731)
@@ -280,3 +282,90 @@ def test_the_coverage_stated_in_the_docs_is_the_exact_coverage(
     design: tuple[int, int, float, float], stated: tuple[float, float, float]
 ) -> None:
     assert _coverage(*design) == pytest.approx(stated, abs=0.06)
+
+
+def test_the_post_test_probability_follows_bayes_rule_from_the_four_shares() -> None:
+    # Bayes' rule written without a likelihood ratio: P(D | +) = Se p / (Se p + (1 - Sp)(1 - p)),
+    # P(D | -) = (1 - Se) p / ((1 - Se) p + Sp (1 - p)).
+    sensitivity, specificity = 65 / 73, 731 / 892
+    grid = np.array([0.01, 0.05, 0.2, 0.5, 0.9])
+    result = diagnostic_accuracy(SPITZER)
+    positive = post_test_probability(result.lr_positive, grid)
+    negative = post_test_probability(result.lr_negative, grid)
+    assert isinstance(positive, PostTestCurve)
+    assert positive.post_test == pytest.approx(
+        sensitivity * grid / (sensitivity * grid + (1 - specificity) * (1 - grid))
+    )
+    assert negative.post_test == pytest.approx(
+        (1 - sensitivity) * grid / ((1 - sensitivity) * grid + specificity * (1 - grid))
+    )
+    assert positive.post_test[1] == pytest.approx(0.2061, abs=5e-5)  # by hand at p = 0.05
+    assert np.array_equal(positive.pre_test, grid)
+    assert positive.likelihood_ratio is result.lr_positive
+    assert np.all(positive.post_test > grid)
+    assert np.all(negative.post_test < grid)
+
+
+def test_the_post_test_band_is_the_predictive_value_interval_at_each_pre_test() -> None:
+    grid = [0.02, 0.1, 0.25, 0.6]
+    result = diagnostic_accuracy(SPITZER, level=0.9)
+    positive = post_test_probability(result.lr_positive, grid)
+    negative = post_test_probability(result.lr_negative, grid)
+    assert positive.level == 0.9
+    for i, p in enumerate(grid):
+        at = diagnostic_accuracy(SPITZER, prevalence=p, level=0.9)
+        assert at.ppv is not None
+        assert at.npv is not None
+        assert positive.post_test[i] == pytest.approx(at.ppv.estimate)
+        assert positive.lower[i] == pytest.approx(at.ppv.interval.lower)
+        assert positive.upper[i] == pytest.approx(at.ppv.interval.upper)
+        assert negative.post_test[i] == pytest.approx(1 - at.npv.estimate)
+        assert negative.lower[i] == pytest.approx(1 - at.npv.interval.upper)
+        assert negative.upper[i] == pytest.approx(1 - at.npv.interval.lower)
+
+
+def test_the_band_holds_the_true_curve_exactly_when_the_interval_holds_the_true_ratio() -> None:
+    # So the coverage of the whole band is the coverage of the likelihood ratio interval.
+    sensitivity, specificity, n1, n0 = 0.9, 0.8, 30, 60
+    truth = sensitivity / (1 - specificity)
+    grid = np.linspace(0.001, 0.999, 201)
+    true_curve = truth * grid / (truth * grid + 1 - grid)
+    rng = np.random.default_rng(19)
+    inside: list[bool] = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for _ in range(300):
+            tp, tn = int(rng.binomial(n1, sensitivity)), int(rng.binomial(n0, specificity))
+            ratio = diagnostic_accuracy(TwoByTwo(tp, n0 - tn, n1 - tp, tn)).lr_positive
+            band = post_test_probability(ratio, grid)
+            held = bool(np.all((band.lower <= true_curve) & (true_curve <= band.upper)))
+            assert held == ratio.interval.contains(truth)
+            inside.append(held)
+    assert 0 < sum(inside) < len(inside)
+
+
+def test_the_post_test_assumption_says_what_the_band_leaves_out() -> None:
+    curve = post_test_probability(diagnostic_accuracy(SPITZER).lr_positive, 0.3)
+    assert curve.post_test.shape == (1,)
+    assert "pre-test probability taken as known" in curve.assumption
+    assert "holds only for people like those of the study" in curve.assumption
+
+
+def test_a_ratio_of_zero_or_infinity_gives_a_probability_of_zero_or_one() -> None:
+    ratio = Estimate(2.0, Interval(0.0, math.inf, 0.95), 10, "made up")
+    curve = post_test_probability(ratio, [0.1, 0.5])
+    assert curve.lower.tolist() == [0.0, 0.0]
+    assert curve.upper.tolist() == [1.0, 1.0]
+    assert curve.post_test == pytest.approx([2 / 11, 2 / 3])
+
+
+def test_post_test_probability_has_no_default_and_refuses_bad_input() -> None:
+    ratio = diagnostic_accuracy(SPITZER).lr_positive
+    with pytest.raises(TypeError):
+        post_test_probability(ratio)  # pyright: ignore[reportCallIssue]
+    for bad in ([], [0.0, 0.5], [0.5, 1.0], [math.nan], [[0.2, 0.3]]):
+        with pytest.raises(ValueError, match="pre_test"):
+            post_test_probability(ratio, bad)
+    for estimate, lower in ((-1.0, -2.0), (math.nan, 0.0), (1.0, -0.5)):
+        with pytest.raises(UnfittableInput, match="at least 0"):
+            post_test_probability(Estimate(estimate, Interval(lower, 3.0, 0.95), 5, "x"), 0.5)

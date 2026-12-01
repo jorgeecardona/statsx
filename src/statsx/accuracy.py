@@ -3,6 +3,8 @@
 ``diagnostic_accuracy(TwoByTwo(...))`` returns sensitivity, specificity, both likelihood ratios
 and the diagnostic odds ratio, each an ``Estimate`` with an interval. With ``prevalence=...`` it
 also returns the positive and negative predictive value at that prevalence.
+``post_test_probability(likelihood_ratio, pre_test)`` returns the probability of the condition
+after one test result, over the pre-test probabilities you give, with a band.
 
 The formulas, with TP, FP, FN, TN the four cells, ``n1 = TP + FN`` the people with the condition
 and ``n0 = FP + TN`` the people without it:
@@ -20,6 +22,14 @@ and ``n0 = FP + TN`` the people without it:
   the interval of the likelihood ratio put through the same formula. This is the standard logit
   interval of Mercaldo et al. (2007): their variance of ``logit(PPV)`` is ``SE(ln LR+)`` squared.
   The prevalence is taken as known, so the interval has no part for its uncertainty.
+
+Post-test probability. ``post_test_probability`` uses the same rule for any likelihood ratio
+``LR`` and each pre-test probability ``p``: ``odds(post) = p / (1 - p) * LR``. The band at ``p``
+is the interval of ``LR`` put through that formula. The formula rises with ``LR`` at every
+``p``, so the band holds the whole true curve exactly when the interval holds the true ``LR``:
+the band has the coverage of that interval, for all ``p`` at once. The band has no part for an
+error in ``p`` and no part for a likelihood ratio that differs between the people of the study
+and the people you test. When either is in doubt the band is too narrow.
 
 Zero cells. With a zero cell a likelihood ratio or the odds ratio is 0 or not defined, and the
 log method has no standard error. The function then adds 0.5 to all four cells and computes the
@@ -76,6 +86,9 @@ import warnings
 from dataclasses import dataclass
 from statistics import NormalDist
 from typing import Literal, get_args
+
+import numpy as np
+import numpy.typing as npt
 
 from statsx.errors import UnfittableInput
 from statsx.proportion import Method, interval_ends, proportion_interval
@@ -193,6 +206,32 @@ class DiagnosticAccuracy:
     cautions: tuple[str, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class PostTestCurve:
+    """Probability of the condition after one test result, over pre-test probabilities.
+
+    The band has the coverage of the interval of ``likelihood_ratio``, for the whole curve at
+    once. It takes each pre-test probability as known.
+
+    Args:
+        pre_test: The pre-test probabilities as given.
+        post_test: Probability of the condition after the result, one per pre-test probability.
+        lower: Lower end of the band, one per pre-test probability.
+        upper: Upper end of the band.
+        level: Coverage of the band: the level of the interval of ``likelihood_ratio``.
+        likelihood_ratio: The likelihood ratio of the result, as given.
+        assumption: The assumption behind the band, in words.
+    """
+
+    pre_test: npt.NDArray[np.float64]
+    post_test: npt.NDArray[np.float64]
+    lower: npt.NDArray[np.float64]
+    upper: npt.NDArray[np.float64]
+    level: float
+    likelihood_ratio: Estimate
+    assumption: str
+
+
 def _proportion(
     successes: float, trials: float, group: str, *, level: float, method: Method
 ) -> Estimate:
@@ -223,6 +262,62 @@ def _post_test(pre_test: float, likelihood_ratio: float) -> float:
     """Return the probability after the test: post-test odds = pre-test odds x LR."""
     odds = pre_test / (1.0 - pre_test) * likelihood_ratio
     return odds / (1.0 + odds)
+
+
+def _post_test_curve(
+    pre_test: npt.NDArray[np.float64], likelihood_ratio: float
+) -> npt.NDArray[np.float64]:
+    """Return ``_post_test`` for each pre-test probability; an infinite ratio gives 1."""
+    if math.isinf(likelihood_ratio):
+        return np.ones_like(pre_test)
+    weighted = pre_test * likelihood_ratio
+    return weighted / (weighted + (1.0 - pre_test))
+
+
+def post_test_probability(likelihood_ratio: Estimate, pre_test: npt.ArrayLike) -> PostTestCurve:
+    """Return the probability of the condition after a test result, with a band.
+
+    Post-test odds are pre-test odds times the likelihood ratio. Pass ``lr_positive`` of
+    ``diagnostic_accuracy`` for a positive result and ``lr_negative`` for a negative one. Both
+    curves give the probability that the condition is present. There is no default pre-test
+    probability.
+
+    The band is the interval of the likelihood ratio put through the same formula. It has no
+    part for an error in the pre-test probability, and it holds only where the likelihood ratio
+    of the study holds.
+
+    Args:
+        likelihood_ratio: The likelihood ratio of the result, with its interval. The estimate
+            and both ends must be at least 0; an end can be infinite.
+        pre_test: One probability or a 1-D array of them, each in (0, 1): the probability of
+            the condition before the test. Taken as known.
+
+    Raises:
+        UnfittableInput: If the likelihood ratio or an end of its interval is negative or NaN.
+        ValueError: If ``pre_test`` is empty, has more than one dimension, or has a value that
+            is not in (0, 1).
+    """
+    ratio, interval = likelihood_ratio.estimate, likelihood_ratio.interval
+    for name, value in (("estimate", ratio), ("lower", interval.lower), ("upper", interval.upper)):
+        if math.isnan(value) or value < 0.0:
+            raise UnfittableInput(f"a likelihood ratio is at least 0, got {name} {value}")
+    grid = np.atleast_1d(np.asarray(pre_test, dtype=np.float64))
+    if grid.ndim != 1 or grid.size == 0:
+        raise ValueError(f"pre_test must be one value or a 1-D array, got shape {grid.shape}")
+    if not bool(np.all((grid > 0.0) & (grid < 1.0))):
+        raise ValueError("every pre_test probability must be in (0, 1)")
+    return PostTestCurve(
+        pre_test=grid,
+        post_test=_post_test_curve(grid, ratio),
+        lower=_post_test_curve(grid, interval.lower),
+        upper=_post_test_curve(grid, interval.upper),
+        level=interval.level,
+        likelihood_ratio=likelihood_ratio,
+        assumption=(
+            "pre-test probability taken as known; band from the interval of the likelihood "
+            f"ratio only; {likelihood_ratio.assumption}"
+        ),
+    )
 
 
 def _cautions(table: TwoByTwo) -> tuple[list[str], list[str]]:
