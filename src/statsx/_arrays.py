@@ -187,3 +187,24 @@ def as_rows(x: npt.ArrayLike, *, min_rows: int = MATRIX) -> Rows:
     a = contiguous(x)
     _check_points(a, min_rows)
     return a
+
+
+def as_scores_and_condition(
+    scores: npt.ArrayLike, condition: npt.ArrayLike
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.bool_]]:
+    """Return one finite score per person and True where the person has the condition.
+
+    Raises:
+        ValueError: If the arrays are not 1-D, differ in length or are empty, a score is not
+            finite, or ``condition`` has a value other than 0 and 1.
+    """
+    values = np.asarray(scores, dtype=np.float64)
+    given = np.asarray(condition)
+    if values.ndim != 1 or given.ndim != 1 or values.size != given.size or values.size == 0:
+        raise ValueError("scores and condition must be non-empty 1-D arrays of the same length")
+    if not bool(np.all(np.isfinite(values))):
+        raise ValueError("every score must be finite")
+    flags = given.astype(np.float64)
+    if not bool(np.isin(flags, (0.0, 1.0)).all()):
+        raise ValueError("condition must hold only 0 and 1 (or False and True)")
+    return values, flags == 1.0

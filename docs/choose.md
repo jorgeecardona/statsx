@@ -69,6 +69,7 @@ you trust a number.
 | Two samples | Whether they drifted: KS, MMD, classifier test, PSI | `statsx.drift` | [Drift between two samples](methods/drift.md) |
 | The 2x2 counts of a yes/no test against a reference | Sensitivity, specificity, likelihood ratios, odds ratio and predictive values, with intervals | `statsx.accuracy` | [Accuracy of a yes/no test against a reference](methods/accuracy.md) |
 | A likelihood ratio and a range of pre-test probabilities | The post-test probability for each, with a band | `statsx.accuracy` | [Accuracy of a yes/no test against a reference](methods/accuracy.md) |
+| The counts of a score in bands, with and without the condition | A likelihood ratio per band with an interval, and ratios kept monotone in the score | `statsx.scorebands` | [Accuracy of a score against a reference](methods/score-accuracy.md) |
 
 ## Bayes and decisions
 

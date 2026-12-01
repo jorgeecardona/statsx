@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `post_test_probability(likelihood_ratio, pre_test)` in `statsx.accuracy` gives the probability of
   the condition after a test result for each pre-test probability you give, with a band. There is no
   default pre-test probability. The band covers the error of the likelihood ratio only.
+- `band_likelihood_ratios(ScoreBands(...))` in the new `statsx.scorebands` gives one likelihood ratio
+  per band of a score, each with an interval. `ScoreBands.from_scores` counts the bands from scores
+  and cut points. `monotone="increasing"` or `"decreasing"` also gives ratios that never go the wrong
+  way along the score. Those have no interval.
 
 ## [0.1.87] - 2026-11-27
 

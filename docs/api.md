@@ -68,6 +68,12 @@ Every public function and class, with its docstring.
     options:
       heading_level: 3
 
+## statsx.scorebands
+
+::: statsx.scorebands
+    options:
+      heading_level: 3
+
 ## statsx.effect
 
 ::: statsx.effect
