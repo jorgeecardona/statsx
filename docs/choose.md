@@ -67,6 +67,7 @@ you trust a number.
 | Sufficient statistics of a sample | A fitted normal, lognormal or shifted exponential | `statsx.distributions` | [Distributions and goodness of fit](methods/distributions.md) |
 | A fitted distribution and a sample | Goodness of fit at an effective sample size | `statsx.goodness` | [Distributions and goodness of fit](methods/distributions.md) |
 | Two samples | Whether they drifted: KS, MMD, classifier test, PSI | `statsx.drift` | [Drift between two samples](methods/drift.md) |
+| The 2x2 counts of a yes/no test against a reference | Sensitivity, specificity, likelihood ratios, odds ratio and predictive values, with intervals | `statsx.accuracy` | [Accuracy of a yes/no test against a reference](methods/accuracy.md) |
 
 ## Bayes and decisions
 

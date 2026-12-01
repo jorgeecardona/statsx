@@ -67,8 +67,14 @@ def _beta_ppf(p: float, a: float, b: float) -> float:
     return _accel.beta_ppf(np.array([p]), a, b)[0]
 
 
-def interval_ends(successes: int, trials: int, level: float, method: Method) -> tuple[float, float]:
-    """Return the lower and upper end of the interval; ``proportion_interval`` checks the input."""
+def interval_ends(
+    successes: float, trials: float, level: float, method: Method
+) -> tuple[float, float]:
+    """Return the lower and upper end of the interval; ``proportion_interval`` checks the input.
+
+    The counts can be real numbers (``statsx.accuracy`` passes weighted counts). The formulas are
+    the same, and the coverage stated in the module notes is for whole counts only.
+    """
     alpha = 1.0 - level
     z = NormalDist().inv_cdf(1.0 - alpha / 2.0)
     n, x = float(trials), float(successes)

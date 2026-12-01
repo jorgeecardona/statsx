@@ -62,6 +62,12 @@ Every public function and class, with its docstring.
     options:
       heading_level: 3
 
+## statsx.accuracy
+
+::: statsx.accuracy
+    options:
+      heading_level: 3
+
 ## statsx.effect
 
 ::: statsx.effect
