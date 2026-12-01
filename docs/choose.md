@@ -72,6 +72,7 @@ you trust a number.
 | The counts of a score in bands, with and without the condition | A likelihood ratio per band with an interval, and ratios kept monotone in the score | `statsx.scorebands` | [Accuracy of a score against a reference](methods/score-accuracy.md) |
 | One score per person and who has the condition | ROC points, the area under the curve with an interval, and a test of two areas on the same people | `statsx.roc` | [Accuracy of a score against a reference](methods/score-accuracy.md) |
 | The answers of each person to each item of a questionnaire | The reliability of the sum score: Cronbach's alpha and McDonald's omega, with intervals | `statsx.reliability` | [Reliability of a sum score](methods/reliability.md) |
+| The answers of each person to ordinal items (1 to 5, yes/no), or a table of two items | The polychoric correlation of two items, or the matrix for many, with intervals | `statsx.correlation` | [Polychoric correlation of ordinal items](methods/polychoric.md) |
 
 ## Bayes and decisions
 

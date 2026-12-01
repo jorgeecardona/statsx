@@ -82,7 +82,7 @@ Each method follows a published paper, and its module docstring lists the refere
 [methods pages](https://cardona-oss.gitlab.io/statsx/methods/intervals/) state the model,
 the formulas and the guarantee.
 
-Of the 37 method modules, 21 import the Rust extension `statsx._accel`, 10 import it through
+Of the 38 method modules, 21 import the Rust extension `statsx._accel`, 11 import it through
 another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysvalid`,
 `groupsequential`, `identify`, `multiple`, `rating`).
 
@@ -99,6 +99,8 @@ another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysval
   points, area under the curve (AUC) with an interval, paired comparison of two AUCs.
 - Reliability of a sum score: Cronbach's alpha and McDonald's omega from a people-by-items array,
   with bootstrap intervals over people.
+- Correlation of ordinal items: polychoric correlation of two items and the matrix for many, with
+  bootstrap intervals over people.
 - Design: power, sample size, minimum detectable effect, group sequential bounds.
 - Sequential: confidence sequences, e-values, Thompson sampling, best-arm identification.
 - Distributions: fits from sufficient statistics, goodness of fit at an effective sample size.

@@ -30,6 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `fit_one_factor` gives the loadings from a covariance matrix. The functions refuse a missing value
   (unless `missing="listwise"`), a constant item and too few items or people. They warn for an item
   that goes against the others, for a Heywood case and for fewer than 100 people.
+- The new `statsx.correlation` has `polychoric` (two ordinal items), `polychoric_table` (a table of
+  counts) and `polychoric_matrix` (an array with one row per person and one column per item). Each
+  returns the polychoric correlation with a bootstrap interval over people. The estimate is the
+  two-step estimate: thresholds from the margins, then maximum likelihood for the correlation. No
+  number is added to a zero cell and the matrix is not smoothed. The functions refuse a missing
+  value (unless `missing="listwise"`), an item with one category and an item with more than 10
+  distinct values. They warn for an estimate at the bound 0.9999, for a matrix that is not positive
+  definite and for fewer than 100 people.
 - `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
   one array. The result is the same, and a statistic written on whole arrays is faster.
 

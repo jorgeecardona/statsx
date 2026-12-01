@@ -140,7 +140,9 @@ is checked against the true value of its own quantity. Each number has a simulat
   interval of omega with the model variance when one factor does not fit, most of all with few people
   and high reliability. The table is for a model that fits.
 - Items with few categories. The model is for continuous items. For 0/1 and short ordinal items,
-  loadings from product-moment correlations are too low. statsx has no polychoric correlation yet.
+  loadings from product-moment correlations are too low. `polychoric_matrix` of
+  [Polychoric correlation of ordinal items](polychoric.md) gives the matrix to fit instead, with
+  `fit_one_factor`.
 - Other distributions. The table is for normal items. It is not a guarantee for your items.
 
 `method="bca"` and `method="basic"` are the other intervals of [the bootstrap](intervals.md). statsx
