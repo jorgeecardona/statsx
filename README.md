@@ -82,7 +82,7 @@ Each method follows a published paper, and its module docstring lists the refere
 [methods pages](https://cardona-oss.gitlab.io/statsx/methods/intervals/) state the model,
 the formulas and the guarantee.
 
-Of the 39 method modules, 21 import the Rust extension `statsx._accel`, 12 import it through
+Of the 40 method modules, 21 import the Rust extension `statsx._accel`, 13 import it through
 another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysvalid`,
 `groupsequential`, `identify`, `multiple`, `rating`).
 
@@ -103,6 +103,8 @@ another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysval
   bootstrap intervals over people.
 - No perfect reference: prevalence corrected for the error of a test (Rogan-Gladen), and the
   accuracy of two tests from two populations (Hui-Walter), with intervals.
+- Several accuracy studies: pooled sensitivity and specificity by the bivariate random-effects
+  model (Reitsma), with intervals and regions.
 - Design: power, sample size, minimum detectable effect, group sequential bounds.
 - Sequential: confidence sequences, e-values, Thompson sampling, best-arm identification.
 - Distributions: fits from sufficient statistics, goodness of fit at an effective sample size.

@@ -46,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   prevalences, by maximum likelihood, with intervals. It returns the solution where test 1 is
   better than chance and keeps the mirror solution in the result. It warns, and gives no interval,
   for an estimate at 0 or 1. It warns when the two prevalences are too close to tell apart.
+- The new `statsx.meta` has `pool_accuracy`. It takes the 2x2 tables of several studies of one
+  yes/no test and gives the pooled sensitivity and specificity with intervals, by the bivariate
+  random-effects model (REML by default, or ML). The result has the between-study variances and
+  correlation, a confidence region and a prediction region. A study with a zero cell gets 0.5
+  added to its four cells, with a warning. The function warns for a between-study correlation of
+  -1 or 1, for a between-study variance of 0 and for fewer than 10 studies.
 - `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
   one array. The result is the same, and a statistic written on whole arrays is faster.
 

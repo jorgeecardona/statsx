@@ -104,6 +104,7 @@ nav:
       - "Reliability of a sum score: alpha and omega": methods/reliability.md
       - Polychoric correlation of ordinal items: methods/polychoric.md
       - Prevalence and accuracy without a perfect reference: methods/prevalence.md
+      - Pooled sensitivity and specificity of several studies: methods/meta-accuracy.md
       - Plan a run, power, sample size and allocation: methods/design.md
       - Time to finish a task: methods/duration.md
       - Backtest a count forecast: methods/backtest.md

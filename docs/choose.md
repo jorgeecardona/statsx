@@ -75,6 +75,7 @@ you trust a number.
 | The answers of each person to ordinal items (1 to 5, yes/no), or a table of two items | The polychoric correlation of two items, or the matrix for many, with intervals | `statsx.correlation` | [Polychoric correlation of ordinal items](methods/polychoric.md) |
 | The positives of a test with known sensitivity and specificity, and no reference | The prevalence corrected for the error of the test, with an interval | `statsx.prevalence` | [Prevalence and accuracy without a perfect reference](methods/prevalence.md) |
 | The counts of two yes/no tests on the same people in two populations, and no reference | The sensitivity and specificity of both tests and both prevalences, with intervals | `statsx.prevalence` | [Prevalence and accuracy without a perfect reference](methods/prevalence.md) |
+| The 2x2 tables of several studies of one yes/no test | The pooled sensitivity and specificity with intervals, the between-study variances and correlation, and two regions | `statsx.meta` | [Pooled sensitivity and specificity of several studies](methods/meta-accuracy.md) |
 
 ## Bayes and decisions
 
