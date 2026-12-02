@@ -38,6 +38,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value (unless `missing="listwise"`), an item with one category and an item with more than 10
   distinct values. They warn for an estimate at the bound 0.9999, for a matrix that is not positive
   definite and for fewer than 100 people.
+- The new `statsx.prevalence` is for a test with no perfect reference. `rogan_gladen` gives the
+  prevalence corrected for the sensitivity and specificity of the test, with an interval. An
+  estimate below 0 or above 1 is set to 0 or 1 with a warning, and data that contradict the
+  sensitivity and specificity given are refused. `hui_walter` takes two yes/no tests done on the
+  same people in two populations and gives the sensitivity and specificity of both tests and both
+  prevalences, by maximum likelihood, with intervals. It returns the solution where test 1 is
+  better than chance and keeps the mirror solution in the result. It warns, and gives no interval,
+  for an estimate at 0 or 1. It warns when the two prevalences are too close to tell apart.
 - `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
   one array. The result is the same, and a statistic written on whole arrays is faster.
 

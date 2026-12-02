@@ -103,6 +103,7 @@ nav:
       - Accuracy of a score against a reference: methods/score-accuracy.md
       - "Reliability of a sum score: alpha and omega": methods/reliability.md
       - Polychoric correlation of ordinal items: methods/polychoric.md
+      - Prevalence and accuracy without a perfect reference: methods/prevalence.md
       - Plan a run, power, sample size and allocation: methods/design.md
       - Time to finish a task: methods/duration.md
       - Backtest a count forecast: methods/backtest.md

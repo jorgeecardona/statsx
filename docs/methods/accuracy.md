@@ -138,7 +138,8 @@ with a complex design, resample the sampling units with `statsx.bootstrap`.
 
 ## What it assumes
 
-- The reference standard is right. An error in the reference moves every number here.
+- The reference standard is right. An error in the reference moves every number here. With no
+  perfect reference, see [Prevalence and accuracy without a perfect reference](prevalence.md).
 - People are independent. All people with the condition share one chance of a positive test, and all
   people without it share another.
 - The results hold only for people like those of the study. Sensitivity, specificity, the likelihood
