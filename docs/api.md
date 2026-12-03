@@ -104,6 +104,12 @@ Every public function and class, with its docstring.
     options:
       heading_level: 3
 
+## statsx.irt
+
+::: statsx.irt
+    options:
+      heading_level: 3
+
 ## statsx.effect
 
 ::: statsx.effect

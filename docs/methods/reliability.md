@@ -148,6 +148,9 @@ is checked against the true value of its own quantity. Each number has a simulat
 `method="bca"` and `method="basic"` are the other intervals of [the bootstrap](intervals.md). statsx
 has not measured their coverage for these statistics.
 
+For the parameters of each item and the level of each person, see
+[Graded response model for ordered answers](graded-response.md).
+
 ## What it assumes
 
 - People are independent, and they are a sample of the people you care about.

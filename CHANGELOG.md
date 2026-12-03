@@ -52,6 +52,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   correlation, a confidence region and a prediction region. A study with a zero cell gets 0.5
   added to its four cells, with a warning. The function warns for a between-study correlation of
   -1 or 1, for a between-study variance of 0 and for fewer than 10 studies.
+- The new `statsx.irt` has `fit_graded_response`. It takes the answers of each person to items with
+  ordered categories and fits Samejima's graded response model by marginal maximum likelihood. The
+  result has the discrimination and the thresholds of each item with standard errors and their
+  covariance, the level of each person with its error, the log-likelihood, AIC and BIC.
+  `score_graded_response` gives the level of other people from known item parameters (EAP, MAP or
+  maximum likelihood). The levels of the people are standard normal. A missing answer (NaN) is
+  skipped. The function refuses fewer than 3 items, an item with one answer value, a person with no
+  answer and fewer people than parameters. It warns for an answer value that nobody chose, for a
+  discrimination at the bound 10, for a threshold beyond 6, for a negative discrimination and for
+  fewer than 200 people.
 - `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
   one array. The result is the same, and a statistic written on whole arrays is faster.
 
