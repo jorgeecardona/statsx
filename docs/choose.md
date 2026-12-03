@@ -77,6 +77,7 @@ you trust a number.
 | The counts of two yes/no tests on the same people in two populations, and no reference | The sensitivity and specificity of both tests and both prevalences, with intervals | `statsx.prevalence` | [Prevalence and accuracy without a perfect reference](methods/prevalence.md) |
 | The 2x2 tables of several studies of one yes/no test | The pooled sensitivity and specificity with intervals, the between-study variances and correlation, and two regions | `statsx.meta` | [Pooled sensitivity and specificity of several studies](methods/meta-accuracy.md) |
 | The answers of each person to items with ordered categories (0 to 3, 1 to 5, yes/no) | The discrimination and thresholds of each item and the level of each person on one scale, with errors | `statsx.irt` | [Graded response model for ordered answers](methods/graded-response.md) |
+| Item parameters of a graded response model and the answers of each person | Which people gave answers that the model finds unlikely (random, copied, reversed), with a p-value per person | `statsx.personfit` | [Person fit: answers that do not follow the model](methods/person-fit.md) |
 
 ## Bayes and decisions
 

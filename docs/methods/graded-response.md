@@ -11,7 +11,8 @@ The module is `statsx.irt`.
   known.
 
 For yes/no results of models on tasks with a prior, see `fit_rasch` in `statsx.evals`. For the
-reliability of the sum score, see [Reliability of a sum score](reliability.md).
+reliability of the sum score, see [Reliability of a sum score](reliability.md). For people whose
+answers do not follow the model, see [Person fit](person-fit.md).
 
 ## The example
 
@@ -319,7 +320,8 @@ Checked:
 
 Not checked:
 
-- That the model fits. No test of fit, no item fit and no person fit is returned.
+- That the model fits. No test of fit and no item fit is returned. For the fit of each person,
+  see [Person fit](person-fit.md).
 - That there is one dimension, and that answers are independent given the level.
 - That the levels are normal, and that missing answers are missing at random.
 - That the maximum found is the highest one. One start is used.

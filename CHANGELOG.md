@@ -62,6 +62,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answer and fewer people than parameters. It warns for an answer value that nobody chose, for a
   discrimination at the bound 10, for a threshold beyond 6, for a negative discrimination and for
   fewer than 200 people.
+- The new `statsx.personfit` finds people whose answers do not follow a graded response model.
+  `person_fit_lz` gives lz, the standardised log-likelihood of the answers of each person, for a
+  level that is known. `person_fit_lz_star` gives lz*, with the correction of Snijders for a level
+  estimated from the same answers by maximum likelihood or as the posterior mode; it refuses EAP
+  levels. `person_fit_bootstrap` gives the p-value from answers simulated from the model, for short
+  tests and EAP levels. `guttman_errors` counts Guttman errors with no model and has no p-value.
+  `simulate_answers` draws answers from the model. A missing answer (NaN) is skipped. A person with
+  an infinite level gets NaN with a flag. The methods page has the false-alarm and detection rates
+  on simulated data for 10, 20 and 40 items.
 - `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
   one array. The result is the same, and a statistic written on whole arrays is faster.
 

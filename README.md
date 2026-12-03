@@ -107,6 +107,8 @@ another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysval
   model (Reitsma), with intervals and regions.
 - Item response theory: Samejima's graded response model for ordered answers, with item
   parameters, the level of each person, and their errors.
+- Person fit: lz, lz* and Guttman errors for the answers of each person under the graded response
+  model, with a normal or a simulated p-value.
 - Design: power, sample size, minimum detectable effect, group sequential bounds.
 - Sequential: confidence sequences, e-values, Thompson sampling, best-arm identification.
 - Distributions: fits from sufficient statistics, goodness of fit at an effective sample size.
