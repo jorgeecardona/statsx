@@ -345,7 +345,7 @@ Details:
 The function is `rates` in `tests/test_personfit.py`. The table uses `rates(10)`, `rates(20)` and
 `rates(40)`. The tests run `rates(20, n_people=600, n_bootstrap_people=150, n_replicates=150)`.
 
-## What each assumes
+## What it assumes
 
 All of lz, lz* and the bootstrap:
 
