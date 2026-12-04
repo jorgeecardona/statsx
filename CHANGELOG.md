@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `simultaneous=True` on `TrendFit.band`, `Forecast.bands` and `Effect.band` gives a credible band
+  that holds the whole curve with at least the level, not each month alone. `simultaneous_band` in
+  `statsx.posterior` does the same for any draws, and `Band` has `simultaneous` and
+  `pointwise_level`. The default bands stay pointwise, and the docs now say so.
 - `diagnostic_accuracy(TwoByTwo(...))` in `statsx.accuracy` gives the sensitivity, the specificity,
   both likelihood ratios and the diagnostic odds ratio of a yes/no test, each with an interval, and
   the predictive values at a prevalence you give. It warns on a zero cell, a cell under 5 and

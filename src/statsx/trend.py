@@ -47,6 +47,7 @@ import numpy.typing as npt
 
 from statsx import _accel
 from statsx.errors import StatsxError, UnfittableInput
+from statsx.posterior import simultaneous_band
 
 KHAT_CAP = 0.7
 """Largest k-hat accepted; with few draws the limit is lower (see ``khat_limit``)."""
@@ -110,11 +111,31 @@ class FitCheckError(StatsxError, RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class Band:
-    """A credible band: ``lower`` and ``upper`` hold one value per month."""
+    """A credible band: ``lower`` and ``upper`` hold one value per month.
+
+    A pointwise band holds each month with probability ``level``, so the whole curve lies inside
+    with less. A simultaneous band (``simultaneous`` is True) holds the whole curve with at least
+    ``level``. ``pointwise_level`` is then the share of the draws inside in each single month,
+    which is above ``level``. It is None for a pointwise band.
+    """
 
     level: float
     lower: npt.NDArray[np.float64]
     upper: npt.NDArray[np.float64]
+    simultaneous: bool = False
+    pointwise_level: float | None = None
+
+
+def central_band(
+    draws: npt.NDArray[np.float64], level: float, *, simultaneous: bool = False
+) -> Band:
+    """Return the central band of ``draws`` (one row per draw, one column per month)."""
+    if simultaneous:
+        lower, upper, pointwise = simultaneous_band(draws, level)
+        return Band(level, lower, upper, simultaneous=True, pointwise_level=pointwise)
+    tail = (1.0 - level) / 2.0
+    lower, upper = np.quantile(draws, [tail, 1.0 - tail], axis=0)
+    return Band(level, lower, upper)
 
 
 _ETA_LIMIT = 30.0
@@ -214,8 +235,13 @@ class Forecast:
         *,
         of: BandOf = "counts",
         every: int | None = None,
+        simultaneous: bool = False,
     ) -> tuple[Band, ...]:
         """Return nested central credible bands, one per level, for every month.
+
+        The bands are pointwise by default: each month holds its draws with probability ``level``.
+        With ``simultaneous=True`` each band holds the whole curve of a draw with at least
+        ``level`` (see ``simultaneous_band``). It is wider, and the bands are still nested.
 
         Args:
             levels: Increasing levels in (0, 1). Each band contains the one before it.
@@ -223,6 +249,7 @@ class Forecast:
                 ``"trend"`` for the log trend.
             every: Months per bucket. The bands are then of the bucket totals over the forecast
                 months (see ``aggregate``), one value per bucket.
+            simultaneous: Hold the whole curve, not each month alone.
 
         Raises:
             ValueError: If ``levels`` is empty, not increasing, or outside (0, 1).
@@ -237,12 +264,7 @@ class Forecast:
             draws = {"counts": self.counts, "mean": self.mean, "trend": self.trend}[of]
         else:
             draws = self.aggregate(every, of=of).draws
-        out: list[Band] = []
-        for level in levels:
-            tail = (1.0 - level) / 2.0
-            lower, upper = np.quantile(draws, [tail, 1.0 - tail], axis=0)
-            out.append(Band(level, lower, upper))
-        return tuple(out)
+        return tuple(central_band(draws, level, simultaneous=simultaneous) for level in levels)
 
 
 @dataclass(frozen=True, slots=True)
@@ -431,17 +453,18 @@ class TrendFit:
         drift = self.latent[:, -months:]
         return self.latent[:, [0]] + self.latent[:, [1]] * centred + drift
 
-    def band(self, level: float = 0.9) -> Band:
+    def band(self, level: float = 0.9, *, simultaneous: bool = False) -> Band:
         """Return the central credible band of the log trend at ``level``.
+
+        The band is pointwise by default. With ``simultaneous=True`` it holds the whole trend
+        curve of a draw with at least ``level`` (see ``simultaneous_band``).
 
         Raises:
             ValueError: If ``level`` is not in (0, 1).
         """
         if not 0.0 < level < 1.0:
             raise ValueError(f"level must be in (0, 1), got {level}")
-        tail = (1.0 - level) / 2.0
-        lower, upper = np.quantile(self.trend, [tail, 1.0 - tail], axis=0)
-        return Band(level, lower, upper)
+        return central_band(self.trend, level, simultaneous=simultaneous)
 
     def forecast(
         self,

@@ -12,6 +12,11 @@ References:
     intervals. *Journal of Computational and Graphical Statistics* 8(1):69-92.
     https://doi.org/10.1080/10618600.1999.10474802. The HDI is the shortest interval holding
     the stated share of the sorted draws.
+
+    Myllymaki, M., Mrkvicka, T., Grabarnik, P., Seijo, H., & Hahn, U. (2017). Global envelope
+    tests for spatial processes. *Journal of the Royal Statistical Society B* 79(2):381-404.
+    https://doi.org/10.1111/rssb.12172. The simultaneous band is their global rank envelope: the
+    smallest pointwise trim of the sorted draws that keeps the stated share of whole draws inside.
 """
 
 from __future__ import annotations
@@ -49,6 +54,44 @@ def _draws(values: npt.ArrayLike) -> npt.NDArray[np.float64]:
 def _level(level: float) -> None:
     if not 0.0 < level < 1.0:
         raise ValueError(f"level must be in (0, 1), got {level}")
+
+
+def simultaneous_band(
+    draws: npt.ArrayLike, level: float
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64], float]:
+    """Return ``(lower, upper, pointwise_level)`` of a band that holds a whole draw with ``level``.
+
+    ``draws`` has one row per draw and one column per point of the curve. The ends are order
+    statistics of each column, trimmed by the same count ``k`` from both tails. ``k`` is the
+    largest count for which at least ``level`` of the rows lie inside the band in every column.
+    So the share of whole rows inside is at least ``level``, and the band holds the pointwise
+    band of the same level. Tied values count as inside. ``pointwise_level`` is the share of each
+    column that is inside, ``1 - 2k/n``. With few rows ``k`` is 0 and the band is the range.
+
+    Raises:
+        ValueError: If ``level`` is not in (0, 1) or ``draws`` is not a 2-D array of finite
+            values with at least 2 rows.
+    """
+    _level(level)
+    x = np.asarray(draws, dtype=np.float64)
+    if x.ndim != 2 or x.shape[0] < 2 or x.shape[1] < 1 or not np.all(np.isfinite(x)):  # noqa: PLR2004
+        raise ValueError("draws must be a 2-D array of finite values with at least 2 rows")
+    n = x.shape[0]
+    ordered = np.sort(x, axis=0)
+    # A row is inside the band trimmed by k when, in every column, k or more draws are at or
+    # below it and k or more are at or above it. Its depth is the largest such k.
+    depth = np.full(n, n - 1, dtype=np.int64)
+    for j in range(x.shape[1]):
+        at_or_below = np.searchsorted(ordered[:, j], x[:, j], side="right")
+        at_or_above = n - np.searchsorted(ordered[:, j], x[:, j], side="left")
+        depth = np.minimum(depth, np.minimum(at_or_below, at_or_above) - 1)
+    # The largest trim that keeps at least ``level`` of the rows inside.
+    trim = min(int(np.sort(depth)[n - math.ceil(level * n)]), (n - 1) // 2)
+    tail = (1.0 - level) / 2.0
+    pointwise_lower, pointwise_upper = np.quantile(x, [tail, 1.0 - tail], axis=0)
+    lower = np.minimum(ordered[trim], pointwise_lower)
+    upper = np.maximum(ordered[n - 1 - trim], pointwise_upper)
+    return lower, upper, 1.0 - 2.0 * trim / n
 
 
 def quantiles(

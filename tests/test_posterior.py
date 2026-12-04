@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statsx.posterior import credible_interval, hdi, quantiles
+from statsx.posterior import credible_interval, hdi, quantiles, simultaneous_band
 
 
 def test_quantiles_are_one_call_and_match_linear_interpolation() -> None:
@@ -59,3 +59,88 @@ def test_levels_and_probabilities_are_checked() -> None:
         credible_interval([1.0, 2.0, 3.0], 0.0)
     with pytest.raises(ValueError, match="probs"):
         quantiles([1.0, 2.0, 3.0], (1.5,))
+
+
+def _random_walk_draws(seed: int, n: int = 4000, months: int = 24) -> np.ndarray:
+    return np.cumsum(np.random.default_rng(seed).normal(size=(n, months)), axis=1)
+
+
+def _share_inside(draws: np.ndarray, lower: np.ndarray, upper: np.ndarray) -> float:
+    return float(np.mean(np.all((draws >= lower) & (draws <= upper), axis=1)))
+
+
+@pytest.mark.parametrize("level", [0.5, 0.8, 0.95])
+def test_a_simultaneous_band_holds_the_whole_draw_with_at_least_the_level(level: float) -> None:
+    draws = _random_walk_draws(0)
+    lower, upper, _ = simultaneous_band(draws, level)
+    assert _share_inside(draws, lower, upper) >= level
+    # The pointwise band at the same level holds whole draws much less often.
+    tail = (1.0 - level) / 2.0
+    point = np.quantile(draws, [tail, 1.0 - tail], axis=0)
+    assert _share_inside(draws, point[0], point[1]) < level - 0.05
+
+
+def test_a_simultaneous_band_holds_the_pointwise_band_and_the_levels_nest() -> None:
+    draws = _random_walk_draws(1)
+    previous = None
+    for level in (0.5, 0.8, 0.95):
+        lower, upper, pointwise = simultaneous_band(draws, level)
+        tail = (1.0 - level) / 2.0
+        point = np.quantile(draws, [tail, 1.0 - tail], axis=0)
+        assert np.all(lower <= point[0]) and np.all(upper >= point[1])
+        assert pointwise > level
+        if previous is not None:
+            assert np.all(lower <= previous[0]) and np.all(upper >= previous[1])
+        previous = (lower, upper)
+
+
+def test_one_month_gives_about_the_pointwise_band() -> None:
+    draws = np.random.default_rng(2).normal(size=(20000, 1))
+    lower, upper, pointwise = simultaneous_band(draws, 0.9)
+    tail = 0.05
+    point = np.quantile(draws, [tail, 1.0 - tail], axis=0)
+    assert lower[0] == pytest.approx(point[0][0], abs=0.01)
+    assert upper[0] == pytest.approx(point[1][0], abs=0.01)
+    assert pointwise == pytest.approx(0.9, abs=0.01)
+
+
+def test_the_order_of_the_draws_does_not_change_the_band() -> None:
+    draws = _random_walk_draws(3, n=500)
+    shuffled = draws[np.random.default_rng(4).permutation(draws.shape[0])]
+    a = simultaneous_band(draws, 0.9)
+    b = simultaneous_band(shuffled, 0.9)
+    assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]) and a[2] == b[2]
+
+
+def test_a_constant_month_does_not_widen_the_other_months() -> None:
+    draws = _random_walk_draws(5, n=1000, months=6)
+    with_constant = np.column_stack([draws, np.full(draws.shape[0], 7.0)])
+    a = simultaneous_band(draws, 0.9)
+    b = simultaneous_band(with_constant, 0.9)
+    assert np.array_equal(a[0], b[0][:-1]) and np.array_equal(a[1], b[1][:-1])
+    assert b[0][-1] == b[1][-1] == 7.0
+
+
+def test_counts_with_ties_give_whole_number_ends_and_hold_the_level() -> None:
+    rng = np.random.default_rng(6)
+    counts = rng.poisson(rng.gamma(2.0, 1.0, size=(3000, 1)) * np.ones((1, 12))).astype(float)
+    lower, upper, _ = simultaneous_band(counts, 0.9)
+    assert np.all(lower == np.floor(lower)) and np.all(upper == np.floor(upper))
+    assert np.all(lower >= 0.0)
+    assert _share_inside(counts, lower, upper) >= 0.9
+
+
+def test_with_few_draws_the_simultaneous_band_is_the_range() -> None:
+    draws = _random_walk_draws(7, n=4, months=30)
+    lower, upper, pointwise = simultaneous_band(draws, 0.99)
+    assert np.array_equal(lower, draws.min(axis=0)) and np.array_equal(upper, draws.max(axis=0))
+    assert pointwise == 1.0
+
+
+def test_a_simultaneous_band_refuses_bad_input() -> None:
+    with pytest.raises(ValueError, match="level"):
+        simultaneous_band(_random_walk_draws(7, n=50), 1.0)
+    with pytest.raises(ValueError, match="2-D"):
+        simultaneous_band(np.arange(10.0), 0.9)
+    with pytest.raises(ValueError, match="finite"):
+        simultaneous_band(np.array([[1.0, np.nan], [2.0, 3.0]]), 0.9)

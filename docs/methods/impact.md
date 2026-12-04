@@ -11,9 +11,10 @@ months. That forecast is the counterfactual: what the series would have been wit
 The effect in a month is the observed count minus the counterfactual, as posterior draws.
 
 `cumulative()` sums the effect over all months after the intervention. `average()` gives the effect
-per month. `band()` gives a band for every month. `p_positive()` is the share of draws in which the
-cumulative effect is above 0. Each summary is an `Estimate` with its interval, the number of months and
-the assumption below.
+per month. `band()` gives a band for every month, pointwise by default. `band(simultaneous=True)`
+holds the whole effect curve (see [the trend page](trend.md#a-band-for-the-whole-curve)).
+`p_positive()` is the share of draws in which the cumulative effect is above 0. Each summary is an
+`Estimate` with its interval, the number of months and the assumption below.
 
 The controls enter as \(\log(1 + x)\) by default, so a control acts on the log of the mean. The
 coefficients of the controls have a Gaussian prior. This is not the spike-and-slab prior of the paper.

@@ -539,3 +539,23 @@ def test_aggregation_refuses_what_it_cannot_do() -> None:
         future.aggregate(6)
     with pytest.raises(ValueError, match="only counts and the mean add"):
         future.aggregate(2, of="trend")
+
+
+def test_simultaneous_bands_of_a_fit_hold_the_whole_trend_and_stay_nested() -> None:
+    counts, _, _ = _series(seed=1, level=30.0, slope=0.3, alpha=20.0)
+    fit = fit_trend(counts, seed=0)
+    pointwise = fit.band(0.9)
+    joint = fit.band(0.9, simultaneous=True)
+    assert not pointwise.simultaneous and pointwise.pointwise_level is None
+    assert joint.simultaneous and joint.pointwise_level is not None
+    assert joint.pointwise_level > 0.9
+    assert np.all(joint.lower <= pointwise.lower) and np.all(joint.upper >= pointwise.upper)
+    inside = np.all((fit.trend >= joint.lower) & (fit.trend <= joint.upper), axis=1)
+    assert inside.mean() >= 0.9
+    future = fit.forecast(12)
+    bands = future.bands((0.5, 0.9), simultaneous=True)
+    assert all(b.simultaneous for b in bands)
+    assert np.all(bands[1].lower <= bands[0].lower) and np.all(bands[1].upper >= bands[0].upper)
+    quarters = future.bands((0.9,), every=3, simultaneous=True)[0]
+    assert quarters.lower.shape == (4,)
+    assert np.all(bands[1].lower <= future.bands((0.9,))[0].lower)

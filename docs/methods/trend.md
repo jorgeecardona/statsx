@@ -218,6 +218,50 @@ The slice then fits one amplitude instead of `2 * harmonics` coefficients. Two l
   aggregate and 10% of slices with the amplitude shifted by three months (GitLab issue #10). A
   coefficient interval that excludes 1 says only that the slice does not follow the amplitude.
 
+## A band for the whole curve
+
+`fit.band(level)`, `forecast.bands(levels)` and `impact.band(level)` are pointwise by default. Each
+month holds `level` of the draws on its own. The whole curve of a draw stays inside far less often.
+Pass `simultaneous=True` to get a band that holds the whole curve with at least `level`.
+
+```python
+import numpy as np
+from statsx.trend import fit_trend
+
+gen = np.random.default_rng(0)
+month = np.arange(48)
+expected = 40 * np.exp(0.02 * month + 0.3 * np.cos(2 * np.pi * month / 12))
+y = gen.poisson(expected * gen.gamma(40.0, 1 / 40.0, 48))
+short_fit = fit_trend(y, period=12, seed=0)
+
+def whole_curve_inside(band):
+    inside = (short_fit.trend >= band.lower) & (short_fit.trend <= band.upper)
+    return inside.all(axis=1).mean()
+
+pointwise = short_fit.band(0.9)
+joint = short_fit.band(0.9, simultaneous=True)
+print(f"pointwise: {whole_curve_inside(pointwise):.0%} of draws inside")
+print(f"simultaneous: {whole_curve_inside(joint):.0%} of draws inside, "
+      f"pointwise level {joint.pointwise_level:.3f}")
+```
+
+```text
+pointwise: 23% of draws inside
+simultaneous: 91% of draws inside, pointwise level 0.996
+```
+
+- The ends are order statistics of each month, trimmed by the same count in both tails. The count
+  is the largest one that keeps `level` of the whole draws inside (the global rank envelope of
+  Myllymaki et al. 2017). The ends are whole numbers for counts.
+- `Band.pointwise_level` is the share of the draws inside in each single month. Here it is 0.996.
+- The simultaneous band contains the pointwise band of the same level, and bands of increasing
+  levels stay nested.
+- It is wider, and it widens with the number of months. Use it to say "the curve stays in this
+  band", for example to flag a month as outside the forecast. Use the pointwise band to read one
+  month.
+- The coverage is that of the draws, so it holds for the posterior and not for new data.
+- With few draws the band is the range of the draws.
+
 ## Forecast in coarser buckets
 
 A monthly fit can show a quarter or a year. The months of one draw move together, so sum inside

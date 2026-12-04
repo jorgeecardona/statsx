@@ -97,3 +97,14 @@ def test_controls_must_match_the_months_and_be_non_negative() -> None:
         causal_impact(counts, controls[:-1], START)
     with pytest.raises(ValueError, match="non-negative"):
         causal_impact(counts, controls - 100.0, START)
+
+
+def test_a_simultaneous_band_of_the_effect_holds_the_whole_effect_curve() -> None:
+    counts, controls, _ = _series(seed=1, effect=0.8)
+    impact = causal_impact(counts, controls, START, drift_scale=0.05, seed=0)
+    pointwise = impact.band(0.95)
+    joint = impact.band(0.95, simultaneous=True)
+    assert joint.simultaneous and not pointwise.simultaneous
+    assert np.all(joint.lower <= pointwise.lower) and np.all(joint.upper >= pointwise.upper)
+    inside = np.all((impact.effect >= joint.lower) & (impact.effect <= joint.upper), axis=1)
+    assert inside.mean() >= 0.95

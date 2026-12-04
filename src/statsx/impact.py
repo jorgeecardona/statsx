@@ -29,7 +29,7 @@ import numpy as np
 import numpy.typing as npt
 
 from statsx.result import Estimate, Interval
-from statsx.trend import Band, Forecast, TrendFit, fit_trend
+from statsx.trend import Band, Forecast, TrendFit, central_band, fit_trend
 
 ASSUMPTION = (
     "the controls are not changed by the intervention, and their relation to the series "
@@ -60,16 +60,17 @@ class CausalImpact:
         """Return draws of observed minus counterfactual, shape (draws, months)."""
         return self.observed - self.counterfactual
 
-    def band(self, level: float = 0.95) -> Band:
+    def band(self, level: float = 0.95, *, simultaneous: bool = False) -> Band:
         """Return the central credible band of the effect in each month after the intervention.
+
+        The band is pointwise by default. With ``simultaneous=True`` it holds the whole effect
+        curve of a draw with at least ``level`` (see ``simultaneous_band``).
 
         Raises:
             ValueError: If ``level`` is not in (0, 1).
         """
         _check_level(level)
-        tail = (1.0 - level) / 2.0
-        lower, upper = np.quantile(self.effect, [tail, 1.0 - tail], axis=0)
-        return Band(level, lower, upper)
+        return central_band(self.effect, level, simultaneous=simultaneous)
 
     def cumulative(self, level: float = 0.95) -> Estimate:
         """Return the effect summed over all months after the intervention, with its interval."""
