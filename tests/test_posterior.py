@@ -121,6 +121,30 @@ def test_a_constant_month_does_not_widen_the_other_months() -> None:
     assert b[0][-1] == b[1][-1] == 7.0
 
 
+@pytest.mark.parametrize("level", [0.5, 0.8, 0.9, 0.95, 0.99])
+def test_one_column_of_counts_gives_whole_number_ends(level: float) -> None:
+    counts = np.random.default_rng(8).poisson(np.random.default_rng(9).gamma(2.0, 3.0, 300))
+    lower, upper, pointwise = simultaneous_band(counts.astype(float)[:, None], level)
+    assert lower[0] == np.floor(lower[0]) and upper[0] == np.floor(upper[0])
+    assert pointwise > level
+
+
+def test_fresh_draws_fall_inside_about_as_often_as_the_level() -> None:
+    # Several correlated months with unequal spread: the true joint coverage, not the sample's.
+    months = np.arange(24)
+    cov = 0.8 ** np.abs(months[:, None] - months[None, :]) * np.outer(
+        1 + months / 12, 1 + months / 12
+    )
+    chol = np.linalg.cholesky(cov)
+    rng = np.random.default_rng(10)
+    fresh = rng.normal(size=(20000, 24)) @ chol.T
+    shares = []
+    for _ in range(20):
+        lower, upper, _ = simultaneous_band(rng.normal(size=(2000, 24)) @ chol.T, 0.9)
+        shares.append(_share_inside(fresh, lower, upper))
+    assert 0.87 < np.mean(shares) < 0.93
+
+
 def test_counts_with_ties_give_whole_number_ends_and_hold_the_level() -> None:
     rng = np.random.default_rng(6)
     counts = rng.poisson(rng.gamma(2.0, 1.0, size=(3000, 1)) * np.ones((1, 12))).astype(float)

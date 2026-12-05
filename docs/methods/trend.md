@@ -252,15 +252,19 @@ simultaneous: 91% of draws inside, pointwise level 0.996
 
 - The ends are order statistics of each month, trimmed by the same count in both tails. The count
   is the largest one that keeps `level` of the whole draws inside (the global rank envelope of
-  Myllymaki et al. 2017). The ends are whole numbers for counts.
-- `Band.pointwise_level` is the share of the draws inside in each single month. Here it is 0.996.
-- The simultaneous band contains the pointwise band of the same level, and bands of increasing
-  levels stay nested.
-- It is wider, and it widens with the number of months. Use it to say "the curve stays in this
-  band", for example to flag a month as outside the forecast. Use the pointwise band to read one
-  month.
-- The coverage is that of the draws, so it holds for the posterior and not for new data.
-- With few draws the band is the range of the draws.
+  Myllymaki et al. 2017), and no larger than the trim of the pointwise band. So the band holds the
+  pointwise band of the same level, bands of increasing levels stay nested, and the ends are whole
+  numbers for counts.
+- `Band.pointwise_level` is the nominal share of the draws inside in each single month, here 0.996.
+  It is always above `level`: that is the price of holding the whole curve. The band is wider, and
+  it widens with the number of months.
+- The `level` is exact for the draws you have. For new draws from the same posterior it holds up to
+  the Monte Carlo error of the sample, and falls a little short. In a simulation (24 correlated
+  months, true joint coverage on 40,000 fresh draws, mean of 60 repeats), a 90% band covered 0.85
+  with 200 draws and 0.895 with 2,000. A 95% band covered 0.85 and 0.943. Use at least 1,000 draws.
+- The band says where the whole curve lies under the model. It does not say where new data will
+  fall: for that, band `of="counts"`, and the model is still assumed.
+- With very few draws the band is the range of the draws.
 
 ## Forecast in coarser buckets
 
@@ -312,6 +316,12 @@ dispersion does not give the same answer even at a matched scale.
 Rue, H., Martino, S., & Chopin, N. (2009). Approximate Bayesian inference for latent Gaussian models
 by using integrated nested Laplace approximations. *Journal of the Royal Statistical Society B*
 71(2):319-392. https://doi.org/10.1111/j.1467-9868.2008.00700.x.
+
+Myllymaki, M., Mrkvicka, T., Grabarnik, P., Seijo, H., & Hahn, U. (2017). Global envelope tests for
+spatial processes. *Journal of the Royal Statistical Society B* 79(2):381-404.
+https://doi.org/10.1111/rssb.12172. The simultaneous band is their global rank envelope. The R
+package GET (Myllymaki and Mrkvicka 2024, https://doi.org/10.18637/jss.v111.i03) lists bands from
+posterior draws among its uses.
 
 Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024). Pareto smoothed importance
 sampling. *Journal of Machine Learning Research* 25(72):1-58.

@@ -62,11 +62,15 @@ def simultaneous_band(
     """Return ``(lower, upper, pointwise_level)`` of a band that holds a whole draw with ``level``.
 
     ``draws`` has one row per draw and one column per point of the curve. The ends are order
-    statistics of each column, trimmed by the same count ``k`` from both tails. ``k`` is the
-    largest count for which at least ``level`` of the rows lie inside the band in every column.
-    So the share of whole rows inside is at least ``level``, and the band holds the pointwise
-    band of the same level. Tied values count as inside. ``pointwise_level`` is the share of each
-    column that is inside, ``1 - 2k/n``. With few rows ``k`` is 0 and the band is the range.
+    statistics of each column (so whole numbers for counts), trimmed by the same count ``k`` from
+    both tails. ``k`` is the largest count for which at least ``level`` of the rows lie inside the
+    band in every column, and at most the trim of the pointwise band of the same level, so the
+    band holds that pointwise band. Tied values count as inside.
+
+    The share is measured on ``draws``. Fresh draws from the same distribution fall inside a little
+    less often, by the Monte Carlo error of the sample: see the docs for numbers.
+    ``pointwise_level`` is ``1 - 2k/n``, the nominal share of each column inside the band, and is
+    above ``level``. With few rows ``k`` is 0 and the band is the range.
 
     Raises:
         ValueError: If ``level`` is not in (0, 1) or ``draws`` is not a 2-D array of finite
@@ -78,20 +82,18 @@ def simultaneous_band(
         raise ValueError("draws must be a 2-D array of finite values with at least 2 rows")
     n = x.shape[0]
     ordered = np.sort(x, axis=0)
-    # A row is inside the band trimmed by k when, in every column, k or more draws are at or
-    # below it and k or more are at or above it. Its depth is the largest such k.
+    # A row is inside the band trimmed by k when, in every column, k + 1 or more draws are at or
+    # below it and k + 1 or more are at or above it. Its depth is the largest such k.
     depth = np.full(n, n - 1, dtype=np.int64)
     for j in range(x.shape[1]):
         at_or_below = np.searchsorted(ordered[:, j], x[:, j], side="right")
         at_or_above = n - np.searchsorted(ordered[:, j], x[:, j], side="left")
         depth = np.minimum(depth, np.minimum(at_or_below, at_or_above) - 1)
-    # The largest trim that keeps at least ``level`` of the rows inside.
-    trim = min(int(np.sort(depth)[n - math.ceil(level * n)]), (n - 1) // 2)
-    tail = (1.0 - level) / 2.0
-    pointwise_lower, pointwise_upper = np.quantile(x, [tail, 1.0 - tail], axis=0)
-    lower = np.minimum(ordered[trim], pointwise_lower)
-    upper = np.maximum(ordered[n - 1 - trim], pointwise_upper)
-    return lower, upper, 1.0 - 2.0 * trim / n
+    # The largest trim that keeps at least ``level`` of the rows inside, but no more than the
+    # trim whose ends lie outside the linear-interpolation quantiles of the same level.
+    pointwise_trim = math.floor((1.0 - level) / 2.0 * (n - 1))
+    trim = min(int(np.sort(depth)[n - math.ceil(level * n)]), pointwise_trim)
+    return ordered[trim], ordered[n - 1 - trim], 1.0 - 2.0 * trim / n
 
 
 def quantiles(
