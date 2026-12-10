@@ -77,6 +77,27 @@ ci:
       - site
     expire_in: 1 day
 
+# The suite on every supported Python. `ci` above runs lint, typecheck, docs and the release on
+# the pinned 3.12. uv builds the Rust extension for each version, so the job needs a C linker
+# and a Rust toolchain. No allow_failure and no retry: a red version stays red.
+test-python:
+  # Not bookworm-slim: that tag is uv 0.9.30, which only knows Python 3.15.0a5.
+  image: ghcr.io/astral-sh/uv:debian-slim
+  needs: []
+  interruptible: true
+  parallel:
+    matrix:
+      - UV_PYTHON: ["3.12", "3.13", "3.14", "3.15"]
+  variables:
+    UV_PYTHON_PREFERENCE: only-managed
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates build-essential
+    - curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+    - export PATH="$HOME/.cargo/bin:$PATH"
+  script:
+    - export PATH="$HOME/.cargo/bin:$PATH"
+    - uv run --frozen pytest -q
+
 # Publish the docs to GitLab Pages -- ad-free, replacing Read the Docs. A job named `pages`
 # whose artifact is public/ is what GitLab serves. It publishes the site the `ci` job already
 # built (strict, in the gated environment) rather than building its own: one build per pipeline,

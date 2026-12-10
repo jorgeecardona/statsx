@@ -91,6 +91,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
   one array. The result is the same, and a statistic written on whole arrays is faster.
 
+### Changed
+
+- Python 3.14 and 3.15 are tested and supported.
+
 ## [0.1.87] - 2026-11-27
 
 ### Changed
