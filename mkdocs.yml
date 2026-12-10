@@ -107,6 +107,7 @@ nav:
       - Pooled sensitivity and specificity of several studies: methods/meta-accuracy.md
       - Graded response model for ordered answers: methods/graded-response.md
       - "Person fit: answers that do not follow the model": methods/person-fit.md
+      - "Scale linking: two questionnaires on one scale": methods/scale-linking.md
       - Plan a run, power, sample size and allocation: methods/design.md
       - Time to finish a task: methods/duration.md
       - Backtest a count forecast: methods/backtest.md

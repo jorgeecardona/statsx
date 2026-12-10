@@ -75,6 +75,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `simulate_answers` draws answers from the model. A missing answer (NaN) is skipped. A person with
   an infinite level gets NaN with a flag. The methods page has the false-alarm and detection rates
   on simulated data for 10, 20 and 40 items.
+- The new `statsx.linking` puts the levels of two questionnaires on one scale.
+  `link_common_items` takes two graded response fits and the items that are in both, and gives the
+  slope and the intercept of the line between the two scales by the Haebara, Stocking-Lord,
+  mean-sigma or mean-mean method. The standard errors and the covariance come from the covariance
+  of the item parameters of both fits (delta method), or from draws of the item parameters
+  (`error="bootstrap"`). The result lists the anchor items that differ between the forms after the
+  link. `link_common_people` gives the line from people who answered both questionnaires, with a
+  correction for the error of their levels and an error from resampling people.
+  `link.transform_levels` and `link.transform_items` apply the line, and the error of a level then
+  has a part from the link. The function refuses fewer than 2 anchor items, anchors with different
+  numbers of categories and anchors that run in opposite directions. It warns for fewer than 5
+  anchors, for an anchor that differs by more than 3 standard errors, and when the two errors
+  disagree. The methods page has the bias and the coverage on simulated data.
 - `bootstrap(..., vectorized=True)` in `statsx.bootstrap` passes all resamples to the statistic as
   one array. The result is the same, and a statistic written on whole arrays is faster.
 

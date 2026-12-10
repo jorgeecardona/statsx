@@ -130,7 +130,7 @@ The model with every \(\theta\), \(a\) and \(b\) negated is the same model. The 
 the sum of the discriminations is not negative.
 
 Two fits on two groups of people are each on the scale of their own group. They are not comparable
-until the scales are linked. statsx does not link scales yet.
+until the scales are linked: see [Scale linking](scale-linking.md).
 
 ## The fit
 

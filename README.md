@@ -109,6 +109,8 @@ another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysval
   parameters, the level of each person, and their errors.
 - Person fit: lz, lz* and Guttman errors for the answers of each person under the graded response
   model, with a normal or a simulated p-value.
+- Scale linking: the levels of two questionnaires on one scale, from common items or common
+  people, with the error of the link.
 - Design: power, sample size, minimum detectable effect, group sequential bounds.
 - Sequential: confidence sequences, e-values, Thompson sampling, best-arm identification.
 - Distributions: fits from sufficient statistics, goodness of fit at an effective sample size.
