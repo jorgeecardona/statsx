@@ -138,7 +138,7 @@ def test_fresh_draws_fall_inside_about_as_often_as_the_level() -> None:
     chol = np.linalg.cholesky(cov)
     rng = np.random.default_rng(10)
     fresh = rng.normal(size=(20000, 24)) @ chol.T
-    shares = []
+    shares: list[float] = []
     for _ in range(20):
         lower, upper, _ = simultaneous_band(rng.normal(size=(2000, 24)) @ chol.T, 0.9)
         shares.append(_share_inside(fresh, lower, upper))
