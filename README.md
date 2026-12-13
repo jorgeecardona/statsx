@@ -82,7 +82,7 @@ Each method follows a published paper, and its module docstring lists the refere
 [methods pages](https://cardona-oss.gitlab.io/statsx/methods/intervals/) state the model,
 the formulas and the guarantee.
 
-Of the 42 method modules, 21 import the Rust extension `statsx._accel`, 15 import it through
+Of the 44 method modules, 21 import the Rust extension `statsx._accel`, 17 import it through
 another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysvalid`,
 `groupsequential`, `identify`, `multiple`, `rating`).
 
