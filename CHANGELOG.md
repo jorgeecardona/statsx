@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `BradleyTerryFit.rank_interval(system, level)` gives the interval of the rank of one system over the
+  item resamples, and `p_first(system)` the share of resamples in which it is the strongest, with a
+  tie at the top split equally. The pairwise docs say both are marginal, and that `elo_interval` is
+  too, and give the number of items below which the intervals cannot be read.
 - The new `statsx.simultaneous` gives one interval per comparison that hold together with the level,
   and two-sided and one-sided adjusted p-values, by a max-t bootstrap that draws the items once for
   all comparisons. `simultaneous_differences` takes an items x K matrix of differences,

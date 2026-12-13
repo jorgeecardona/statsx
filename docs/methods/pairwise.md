@@ -65,6 +65,15 @@ item was drawn). The percentile interval of the resampled strengths is the inter
 `p_better(a, b)` is the share of resamples in which \(\theta_a > \theta_b\). It is a bootstrap frequency,
 not a posterior probability.
 
+### How few items
+
+n items have only \(\binom{2n-1}{n}\) distinct resamples: 1 for one item, 3 for two, 126 for five. One
+item gives an interval of width 0, because every resample is the same. In 40 simulated studies per
+size (three systems, true difference of 1.0 between the best and the worst, 90% interval of that
+difference), the interval held the true difference in 0.40 of the studies with 2 items, 0.88 with 5,
+0.85 with 10, 0.93 with 20 and 0.85 with 40. The standard error of each share is about 0.06. Below 5
+items, do not read the intervals.
+
 ## Judges: remove the position bias
 
 A judge, a person or a model, often prefers the answer shown first. Give each judge \(j\) a position
@@ -241,6 +250,10 @@ Chess ratings use Elo's scale: 400 points are a factor of 10 in the odds that on
 `1500 + 173.7 * strength`, so the ratings average 1500; `base=` sets another zero point. The interval
 comes from the item resamples above, not from a game-by-game Elo update.
 
+`elo_interval` is marginal: it is the interval of one system. The resamples that move one system also
+move the others, so two systems whose intervals overlap can still differ clearly. Read a pair with
+`difference_interval(a, b)`, which resamples the difference itself.
+
 The fit of the second example, on the Elo scale:
 
 ```python
@@ -257,6 +270,32 @@ s0 1638 (1619, 1660)
 
 Only the zero point is a choice. The scale is fixed, so the numbers match what a reader of chess
 or arena tables expects.
+
+## Ranks and the first place
+
+`rank_interval(system, level)` gives the interval of the rank of one system over the item resamples,
+1 being the strongest. The rank in a resample is 1 plus the number of systems with a higher strength
+in that resample, and the ends are whole ranks. `p_first(system)` is the share of resamples in which
+the system is the strongest. When several systems tie for the top in a resample, each gets an equal
+share, so the values of all systems add to 1.
+
+```python
+for name in judged.systems:
+    box = judged.rank_interval(name, 0.9)
+    print(name, (int(box.lower), int(box.upper)), round(judged.p_first(name), 3))
+```
+
+```text
+s1 (2, 2) 0.0
+s2 (3, 3) 0.0
+s0 (1, 1) 1.0
+```
+
+These are marginal summaries, one system at a time. The ranks of two close systems swap between
+resamples, so a rank interval can be narrow for a system whose place is not settled by the data, and
+two rank intervals that overlap say nothing about the order of the pair. For a pair use
+`difference_interval(a, b)` or `p_better(a, b)`. `p_first` is a bootstrap frequency, not a posterior
+probability.
 
 ## Checked in the tests
 

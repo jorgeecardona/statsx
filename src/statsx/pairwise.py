@@ -392,9 +392,49 @@ class BradleyTerryFit:
         return base + _ELO_PER_LOGIT * float(self.strength[self._index(system)])
 
     def elo_interval(self, system: str, level: float = 0.95, *, base: float = 1500.0) -> Interval:
-        """Return the bootstrap percentile interval of the Elo rating of ``system``."""
+        """Return the bootstrap percentile interval of the Elo rating of ``system``.
+
+        It is marginal, for one system. Two systems whose intervals overlap can still differ: the
+        resamples that move one system also move the other. Use ``difference_interval`` for a pair.
+        """
         raw = self.strength_interval(system, level)
         return Interval(base + _ELO_PER_LOGIT * raw.lower, base + _ELO_PER_LOGIT * raw.upper, level)
+
+    def _rank_draws(self) -> npt.NDArray[np.int64]:
+        """Return the rank of each system in each resample, 1 for the strongest, ties shared."""
+        stronger = (self.draws[:, None, :] > self.draws[:, :, None]).sum(axis=2)
+        return np.asarray(1 + stronger, dtype=np.int64)
+
+    def rank_interval(self, system: str, level: float = 0.95) -> Interval:
+        """Return the percentile interval of the rank of ``system``, 1 being the strongest.
+
+        The rank of a system in a resample is 1 plus the number of systems with a higher strength
+        in that resample. The ends are whole ranks, and the interval holds at least ``level`` of
+        the resamples.
+
+        This interval is marginal: it reads one system at a time. Ranks that are close can swap
+        between resamples, so the interval can be narrow for a system whose place is not
+        settled. Do not read two intervals together as a statement about the order of two systems:
+        use ``difference_interval`` or ``p_better`` for a pair.
+        """
+        if not 0.0 < level < 1.0:
+            raise ValueError(f"level must be in (0, 1), got {level}")
+        ranks = self._rank_draws()[:, self._index(system)]
+        lower = np.quantile(ranks, 0.5 - level / 2.0, method="lower")
+        upper = np.quantile(ranks, 0.5 + level / 2.0, method="higher")
+        return Interval(float(lower), float(upper), level)
+
+    def p_first(self, system: str) -> float:
+        """Return the share of item resamples in which ``system`` is the strongest.
+
+        When several systems tie for the top in a resample, each gets an equal share of that
+        resample. Over all systems the values add to 1. It is a bootstrap frequency, not a
+        posterior probability.
+        """
+        index = self._index(system)
+        top = self.draws == self.draws.max(axis=1, keepdims=True)
+        credit = np.where(top, 1.0 / top.sum(axis=1, keepdims=True), 0.0)
+        return float(credit[:, index].mean())
 
     def difference_interval(self, a: str, b: str, level: float = 0.95) -> Interval:
         """Return the bootstrap percentile interval of ``strength(a) - strength(b)``."""

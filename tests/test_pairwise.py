@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pytest
 
-from statsx.pairwise import Comparisons, fit_bradley_terry
+from statsx.pairwise import BradleyTerryFit, Comparisons, fit_bradley_terry
 
 
 def _simulate(
@@ -218,3 +218,63 @@ def test_elo_interval_holds_the_rating_and_moves_with_the_base() -> None:
     assert fit.elo("s0", base=1000.0) == pytest.approx(fit.elo("s0") - 500.0)
     with pytest.raises(ValueError, match="unknown system"):
         fit.elo("nope")
+
+
+def _fit_with_draws(draws: np.ndarray) -> BradleyTerryFit:
+    """A fit that holds only the draws, to test the summaries of the draws."""
+    k = draws.shape[1]
+    return BradleyTerryFit(
+        systems=tuple(f"s{i}" for i in range(k)),
+        strength=draws.mean(axis=0),
+        tie_parameter=0.0,
+        ties="half",
+        prior_sd=3.0,
+        n_comparisons=0,
+        n_items=0,
+        draws=draws,
+    )
+
+
+def test_a_clear_winner_is_first_in_every_resample_with_a_rank_interval_of_one_rank() -> None:
+    theta = np.array([1.5, 0.0, -0.5, -1.0])
+    fit = fit_bradley_terry(_simulate(theta, 300, 7), ties="half", n_bootstrap=200)
+    assert fit.p_first("s0") == 1.0
+    assert fit.rank_interval("s0", 0.9).lower == fit.rank_interval("s0", 0.9).upper == 1.0
+    assert fit.rank_interval("s3", 0.9).upper == 4.0
+
+
+def test_p_first_adds_to_one_and_a_tie_at_the_top_splits_the_credit() -> None:
+    draws = np.array([[1.0, 1.0, 0.0], [0.5, 0.0, 0.2], [0.1, 0.9, 0.3], [0.0, 0.0, 0.0]])
+    fit = _fit_with_draws(draws)
+    shares = [fit.p_first(name) for name in fit.systems]
+    assert sum(shares) == pytest.approx(1.0)
+    # s0: half of resample 1, all of resample 2, none of 3, a third of 4.
+    assert shares[0] == pytest.approx((0.5 + 1.0 + 0.0 + 1.0 / 3.0) / 4.0)
+
+
+def test_two_equal_systems_share_first_place_and_the_rank_interval_covers_both_ranks() -> None:
+    draws = np.random.default_rng(8).normal(size=(4000, 2))
+    fit = _fit_with_draws(draws)
+    assert fit.p_first("s0") == pytest.approx(0.5, abs=0.03)
+    box = fit.rank_interval("s0", 0.95)
+    assert (box.lower, box.upper) == (1.0, 2.0)
+
+
+def test_a_rank_interval_has_whole_ranks_and_holds_at_least_the_level() -> None:
+    draws = np.random.default_rng(9).normal(size=(2000, 5)) + np.array([0.6, 0.3, 0.0, -0.3, -0.6])
+    fit = _fit_with_draws(draws)
+    ranks = 1 + (draws[:, None, :] > draws[:, :, None]).sum(axis=2)
+    for index, name in enumerate(fit.systems):
+        box = fit.rank_interval(name, 0.8)
+        assert box.lower == int(box.lower) and box.upper == int(box.upper)
+        assert np.mean((ranks[:, index] >= box.lower) & (ranks[:, index] <= box.upper)) >= 0.8
+
+
+def test_rank_summaries_refuse_a_bad_level_and_an_unknown_system() -> None:
+    fit = _fit_with_draws(np.random.default_rng(10).normal(size=(50, 3)))
+    with pytest.raises(ValueError, match="level"):
+        fit.rank_interval("s0", 1.0)
+    with pytest.raises(ValueError, match="unknown system"):
+        fit.p_first("nope")
+    with pytest.raises(ValueError, match="unknown system"):
+        fit.rank_interval("nope")
