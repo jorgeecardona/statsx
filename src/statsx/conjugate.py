@@ -14,6 +14,7 @@ References:
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -87,6 +88,10 @@ class Normal:
         return _accel.sample_normal(self.mean, self.sd, n, seed)
 
 
+_STREAM_STEP = 0x9E3779B97F4A7C15
+"""Spacing of the seeds of the independent sticks of a Dirichlet draw (2^64 over the golden ratio)."""
+
+
 @dataclass(frozen=True, slots=True)
 class Dirichlet:
     """Dirichlet distribution over category probabilities, one ``alpha`` per category."""
@@ -98,6 +103,42 @@ class Dirichlet:
         """Return each alpha divided by the sum of alpha."""
         total = sum(self.alpha)
         return tuple(a / total for a in self.alpha)
+
+    def sample(self, n: int, *, seed: int = 0) -> npt.NDArray[np.float64]:
+        """Return ``n`` draws as an array of shape (n, categories); each row adds up to 1.
+
+        The same seed gives the same draws. A draw is built by stick-breaking: category ``i``
+        takes a ``Beta(alpha_i, alpha_(i+1) + ... + alpha_k)`` share of what is left, with one
+        independent stream per stick. The beta draws are made in logarithms, so an ``alpha`` as
+        small as 1e-4 gives a share that is 0 to the last digit but never NaN.
+
+        Raises:
+            ValueError: If there are fewer than 2 categories, an alpha is not a positive finite
+                number, or ``n`` is below 1.
+        """
+        if len(self.alpha) < 2:  # noqa: PLR2004
+            raise ValueError("a Dirichlet draw needs at least 2 categories")
+        if not all(math.isfinite(a) and a > 0.0 for a in self.alpha):
+            raise ValueError(f"every alpha must be a positive number, got {self.alpha}")
+        if n < 1:
+            raise ValueError(f"n must be at least 1, got {n}")
+        k = len(self.alpha)
+        out = np.empty((n, k), dtype=np.float64)
+        left = np.ones(n, dtype=np.float64)
+        for i in range(k - 1):
+            stick = np.asarray(
+                _accel.sample_beta(
+                    self.alpha[i],
+                    sum(self.alpha[i + 1 :]),
+                    n,
+                    (seed + i * _STREAM_STEP) % 2**64,
+                ),
+                dtype=np.float64,
+            )
+            out[:, i] = left * stick
+            left = left * (1.0 - stick)
+        out[:, k - 1] = left
+        return out
 
 
 @dataclass(frozen=True, slots=True)

@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `bayesian_sign_test(candidate_wins, ties, deployed_wins)` in `statsx.paired` gives the probability that
+  the candidate, the ties (the region of practical equivalence) or the deployed system has the largest
+  share under `Dirichlet(counts + prior)`. The default prior, `(1e-4, 1.0, 1e-4)`, follows `baycomp.SignTest`.
+  `Dirichlet.sample(n, seed=...)` in `statsx.conjugate` gives the draws.
 - The new `statsx.special` gives the cdf, survival function and quantile of the beta, Student t and
   chi-square distributions on arrays: `beta_cdf`, `beta_sf`, `beta_ppf`, `t_cdf`, `t_sf`, `t_ppf`,
   `chi2_cdf`, `chi2_sf`, `chi2_ppf`. The relative error is at most 1e-11 for shape parameters up to 1000,

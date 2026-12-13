@@ -236,12 +236,21 @@ needs:
     text: When the caller has win, tie and loss counts between a candidate and a deployed
       system, they can get the probability that each of candidate, region of practical
       equivalence and deployed has the largest share under Dirichlet(counts + prior),
-      with the prior mass on the region (Bayesian sign test).
+      with the prior mass on the region and the same convention as baycomp.SignTest
+      (Bayesian sign test), and a seed that makes the result repeat.
     sources:
     - kind: secondary
       who: user replacing hand-rolled statistics with statsx 0.1.102
       locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
       date: '2026-12-13'
+    proofs:
+    - "test:tests/test_bayesian_sign.py::test_the_three_probabilities_add_up_to_one_and_the_result_records_its_inputs"
+    - "test:tests/test_bayesian_sign.py::test_without_ties_the_candidate_leads_when_its_share_is_above_one_half"
+    - "test:tests/test_bayesian_sign.py::test_the_probabilities_match_the_baycomp_construction"
+    - "test:tests/test_bayesian_sign.py::test_ties_go_to_the_rope_and_swapping_the_systems_swaps_the_outer_probabilities"
+    - "test:tests/test_bayesian_sign.py::test_more_weight_on_the_rope_moves_probability_to_the_rope"
+    - "test:tests/test_bayesian_sign.py::test_dirichlet_draws_add_up_to_one_and_have_the_right_means_and_variances"
+    - "test:tests/test_bayesian_sign.py::test_the_same_seed_gives_the_same_draws_and_another_seed_gives_others"
     draft: true
     draft_added: '2026-12-13'
 

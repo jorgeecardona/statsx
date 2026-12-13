@@ -13,6 +13,9 @@ tests look at the differences, so they ignore the spread between items.
   a normal approximation with a tie correction.
 - ``bootstrap_difference``: the mean difference with a bootstrap interval, no distribution
   assumed.
+- ``bayesian_sign_test``: from the counts of wins, ties and losses of a candidate against a
+  deployed system, the probability that the candidate, the region of practical equivalence (the
+  ties) or the deployed system has the largest share.
 
 References:
     McNemar, Q. (1947). Note on the sampling error of the difference between correlated
@@ -31,6 +34,16 @@ References:
 
     Hollander, M., Wolfe, D. A., & Chicken, E. (2014). *Nonparametric Statistical Methods*,
     3rd ed., chapters 3 and 5. Wiley. https://doi.org/10.1002/9781119196037.
+
+    Benavoli, A., Corani, G., Mangili, F., Zaffalon, M., & Ruggeri, F. (2014). A Bayesian
+    Wilcoxon signed-rank test based on the Dirichlet process. *Proceedings of the 31st
+    International Conference on Machine Learning* 32:1026-1034.
+    https://proceedings.mlr.press/v32/benavoli14.html. The Bayesian sign test and its prior.
+
+    Benavoli, A., Corani, G., Demsar, J., & Zaffalon, M. (2017). Time for a change: a tutorial
+    for comparing multiple classifiers through Bayesian analysis. *Journal of Machine Learning
+    Research* 18(77):1-36. https://jmlr.org/papers/v18/16-305.html. The region of practical
+    equivalence and the reference implementation (``baycomp.SignTest``).
 """
 
 from __future__ import annotations
@@ -45,6 +58,7 @@ import numpy.typing as npt
 from statsx import _accel
 from statsx._ranks import midranks
 from statsx.bootstrap import IID, IntervalMethod, bootstrap
+from statsx.conjugate import Dirichlet
 from statsx.result import Estimate
 
 EXACT_LIMIT = 50
@@ -242,3 +256,91 @@ def bootstrap_difference(  # noqa: PLR0913 (settings are keyword-only)
         d, np.mean, IID(), n_resamples=n_resamples, level=level, method=interval_method, seed=seed
     )
     return result.estimate
+
+
+@dataclass(frozen=True, slots=True)
+class SignTestPosterior:
+    """The result of the Bayesian sign test: who has the largest share, as three probabilities.
+
+    The three probabilities add up to 1. Each one is the share of Dirichlet draws in which that
+    outcome has the largest share, so each has a Monte Carlo error of about
+    ``sqrt(p (1 - p) / n_samples)``.
+
+    Args:
+        p_candidate: The probability that the candidate wins more often than the deployed
+            system and than the ties.
+        p_rope: The probability that the ties (the region of practical equivalence) are the
+            largest share.
+        p_deployed: The probability that the deployed system has the largest share.
+        counts: The wins of the candidate, the ties, and the wins of the deployed system.
+        prior: The Dirichlet prior added to ``counts``, in the same order.
+        n_samples: The number of Dirichlet draws.
+        assumption: The assumption behind the probabilities, in words.
+    """
+
+    p_candidate: float
+    p_rope: float
+    p_deployed: float
+    counts: tuple[int, int, int]
+    prior: tuple[float, float, float]
+    n_samples: int
+    assumption: str
+
+
+def bayesian_sign_test(  # noqa: PLR0913 (settings are keyword-only)
+    candidate_wins: int,
+    ties: int,
+    deployed_wins: int,
+    *,
+    prior: tuple[float, float, float] = (1e-4, 1.0, 1e-4),
+    n_samples: int = 50_000,
+    seed: int = 0,
+) -> SignTestPosterior:
+    """Return the probability that the candidate, the ties and the deployed system each lead.
+
+    The shares of the three outcomes are ``Dirichlet(counts + prior)``. A tie is an item where
+    the two systems differ by less than the region of practical equivalence, so it counts for
+    the rope. The result is the share of draws in which each outcome is the largest.
+
+    The default prior is the one of ``baycomp.SignTest`` (Benavoli et al. 2017): a weight of 1 on
+    the rope, which says the two systems are the same until the items show otherwise, and 1e-4 on
+    each side, which only keeps the draws away from 0. ``baycomp`` also adds its 1e-4 to the rope
+    (1.0001 against 1 here), a difference far below the Monte Carlo error.
+
+    Args:
+        candidate_wins: Items where the candidate is better than the deployed system by more
+            than the rope.
+        ties: Items inside the rope.
+        deployed_wins: Items where the deployed system is better by more than the rope.
+        prior: Dirichlet weights for (candidate, rope, deployed); all above 0.
+        n_samples: Number of Dirichlet draws; the error of each probability is about
+            ``0.5 / sqrt(n_samples)`` at most.
+        seed: Seed of the draws; the same seed gives the same result.
+
+    Raises:
+        ValueError: If a count is not a whole number of at least 0, a prior weight is not above
+            0, or ``n_samples`` is below 1.
+    """
+    counts = (candidate_wins, ties, deployed_wins)
+    if not all(math.isfinite(c) and c >= 0 and c == int(c) for c in counts):
+        raise ValueError(f"counts must be whole numbers of at least 0, got {counts}")
+    if not all(math.isfinite(w) and w > 0.0 for w in prior):
+        raise ValueError(f"every prior weight must be above 0, got {prior}")
+    if n_samples < 1:
+        raise ValueError(f"n_samples must be at least 1, got {n_samples}")
+    whole = (int(candidate_wins), int(ties), int(deployed_wins))
+    alpha = tuple(float(c) + w for c, w in zip(whole, prior, strict=True))
+    shares = Dirichlet(alpha).sample(n_samples, seed=seed)
+    winners = np.bincount(np.argmax(shares, axis=1), minlength=3) / n_samples
+    return SignTestPosterior(
+        p_candidate=float(winners[0]),
+        p_rope=float(winners[1]),
+        p_deployed=float(winners[2]),
+        counts=whole,
+        prior=prior,
+        n_samples=n_samples,
+        assumption=(
+            "items are independent; the shares of candidate wins, ties and deployed wins are "
+            "Dirichlet(counts + prior); a tie counts for the region of practical equivalence"
+        ),
+    )
