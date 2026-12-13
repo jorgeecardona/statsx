@@ -1,5 +1,7 @@
 import math
+import re
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -161,3 +163,20 @@ def test_an_unknown_infra_is_refused() -> None:
     fit = fit_tokens(models, tasks, tokens, infra=infras)
     with pytest.raises(ValueError, match="unknown infra"):
         fit.infra_effect("g1", "zzz")
+
+
+SOURCE = Path(__file__).resolve().parent.parent / "src" / "statsx"
+ONE_MINUS_CDF = re.compile(r"\b1(\.0)?\s*-\s*[\w.]*cdf\w*\(")
+NOT_A_P_VALUE = "not a p-value"
+
+
+@pytest.mark.xfail(strict=True, reason="#33: five places still compute a tail as 1 - cdf")
+def test_no_tail_probability_is_computed_as_one_minus_a_cdf() -> None:
+    """``1.0 - cdf(x)`` rounds to 0 for x in the far tail: use the other tail (symmetry)."""
+    found = [
+        f"{path.name}:{number}: {line.strip()}"
+        for path in sorted(SOURCE.glob("*.py"))
+        for number, line in enumerate(path.read_text().splitlines(), start=1)
+        if ONE_MINUS_CDF.search(line) and NOT_A_P_VALUE not in line
+    ]
+    assert found == [], "\n".join(found)
