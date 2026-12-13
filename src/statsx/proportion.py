@@ -2,6 +2,8 @@
 
 ``proportion_interval(successes, trials, method=...)`` returns an ``Estimate``: the sample
 proportion, the interval, ``trials`` as the sample size, and the method as the assumption.
+``poisson_interval(count, exposure=...)`` is the same for the rate of a Poisson count: the
+Garwood (exact) interval.
 
 Small-N behaviour. "Coverage" is the share of samples whose interval holds the true proportion,
 computed exactly from the binomial distribution over true proportions from 0.0005 to 0.9995. At
@@ -38,6 +40,10 @@ References:
     Brown, L. D., Cai, T. T., & DasGupta, A. (2001). Interval estimation for a binomial
     proportion. *Statistical Science* 16(2):101-133. https://doi.org/10.1214/ss/1009213286.
     Jeffreys interval and its ends at 0 and n; the comparison of all four.
+
+    Garwood, F. (1936). Fiducial limits for the Poisson distribution. *Biometrika*
+    28(3-4):437-442. https://doi.org/10.1093/biomet/28.3-4.437. The exact interval of a Poisson
+    count that ``poisson_interval`` returns.
 """
 
 from __future__ import annotations
@@ -50,6 +56,7 @@ import numpy as np
 
 from statsx import _accel
 from statsx.result import Estimate, Interval
+from statsx.special import chi2_ppf
 
 Method = Literal["wilson", "jeffreys", "clopper_pearson", "agresti_coull"]
 
@@ -137,4 +144,40 @@ def proportion_interval(
         interval=Interval(lower, upper, level),
         n=int(trials),
         assumption=_ASSUMPTION[method],
+    )
+
+
+def poisson_interval(count: float, *, exposure: float = 1.0, level: float = 0.95) -> Estimate:
+    """Return the rate of a Poisson count with the Garwood (exact) interval.
+
+    The count ``k`` is the number of events in an ``exposure`` (time, items, tokens). The rate is
+    ``k / exposure``. The interval ends are chi-square quantiles: the lower end is
+    ``chi2_ppf(a / 2, 2 k) / 2`` (0 when ``k`` is 0) and the upper end is
+    ``chi2_ppf(1 - a / 2, 2 k + 2) / 2``, with ``a = 1 - level``, each divided by ``exposure``.
+    Like Clopper-Pearson it is conservative: its coverage is at least ``level``.
+
+    Args:
+        count: Number of events, a whole number of at least 0.
+        exposure: The size of the window in which they were counted, above 0.
+        level: Interval coverage in (0, 1).
+
+    Raises:
+        ValueError: If ``count`` is not a whole number of at least 0, ``exposure`` is not above
+            0, or ``level`` is not in (0, 1).
+    """
+    if not (math.isfinite(count) and count >= 0.0 and count == int(count)):
+        raise ValueError(f"count must be a whole number of at least 0, got {count}")
+    if not (math.isfinite(exposure) and exposure > 0.0):
+        raise ValueError(f"exposure must be above 0, got {exposure}")
+    if not 0.0 < level < 1.0:
+        raise ValueError(f"level must be in (0, 1), got {level}")
+    k = int(count)
+    tail = (1.0 - level) / 2.0
+    lower = 0.0 if k == 0 else float(chi2_ppf(tail, 2.0 * k)[()]) / 2.0
+    upper = float(chi2_ppf(1.0 - tail, 2.0 * k + 2.0)[()]) / 2.0
+    return Estimate(
+        estimate=k / exposure,
+        interval=Interval(lower / exposure, upper / exposure, level),
+        n=k,
+        assumption="events are independent at a constant rate; Garwood (exact) interval",
     )

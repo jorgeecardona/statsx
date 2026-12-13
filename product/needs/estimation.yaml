@@ -76,12 +76,22 @@ needs:
     draft_added: '2026-12-13'
   - id: ES-8
     text: When the caller needs the cdf, survival function or quantile of a beta, t or
-      chi-square distribution, they can import it from statsx with a stated accuracy,
-      without calling scipy.special.
+      chi-square distribution, they can import it from statsx with a stated relative
+      error bound (1e-11 for shape parameters up to 1000, checked against mpmath), without
+      calling scipy.special. For a Poisson count they get the Garwood interval.
     sources:
     - kind: secondary
       who: user replacing hand-rolled statistics with statsx 0.1.102
       locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
       date: '2026-12-13'
+    proofs:
+    - "test:tests/test_special.py::test_beta_cdf_and_sf_match_mpmath"
+    - "test:tests/test_special.py::test_beta_ppf_matches_mpmath"
+    - "test:tests/test_special.py::test_t_cdf_and_sf_match_mpmath"
+    - "test:tests/test_special.py::test_t_ppf_matches_mpmath"
+    - "test:tests/test_special.py::test_chi2_cdf_and_sf_match_mpmath"
+    - "test:tests/test_special.py::test_chi2_ppf_matches_mpmath"
+    - "test:tests/test_special.py::test_the_survival_function_keeps_digits_where_one_minus_cdf_has_none"
+    - "test:tests/test_special.py::test_the_garwood_interval_matches_mpmath"
     draft: true
     draft_added: '2026-12-13'

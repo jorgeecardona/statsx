@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The new `statsx.special` gives the cdf, survival function and quantile of the beta, Student t and
+  chi-square distributions on arrays: `beta_cdf`, `beta_sf`, `beta_ppf`, `t_cdf`, `t_sf`, `t_ppf`,
+  `chi2_cdf`, `chi2_sf`, `chi2_ppf`. The relative error is at most 1e-11 for shape parameters up to 1000,
+  measured against mpmath at 40 digits, and the survival functions keep their digits in the far tail.
+- `poisson_interval(count, exposure=..., level=...)` in `statsx.proportion` gives the rate of a Poisson
+  count with the Garwood (exact) interval.
 - `EquivalenceTest.p_lower` and `p_upper` give the two one-sided p-values of `tost`; `p_value` is their
   maximum.
 - `tests/test_exact.py` checks every p-value and rejection against `Fraction` and `math.comb` references on

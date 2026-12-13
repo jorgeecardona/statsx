@@ -58,9 +58,9 @@ import numpy as np
 import numpy.typing as npt
 
 from statsx import _accel
+from statsx.special import chi2_ppf
 
 _MIN_EXPECTED = 5
-_BISECTIONS = 200
 
 
 class ContinuousFit(Protocol):
@@ -134,18 +134,8 @@ def total_variation_distance(p: npt.ArrayLike, q: npt.ArrayLike) -> float:
 
 
 def _chi2_quantile(p: float, df: int) -> float:
-    """Return the chi-square quantile at ``p`` by bisection on the cdf."""
-    hi = float(df)
-    while _accel.chi2_cdf(np.array([hi]), float(df))[0] < p:
-        hi *= 2.0
-    lo = 0.0
-    for _ in range(_BISECTIONS):
-        mid = 0.5 * (lo + hi)
-        if _accel.chi2_cdf(np.array([mid]), float(df))[0] < p:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
+    """Return the chi-square quantile at ``p``."""
+    return float(chi2_ppf(p, float(df))[()])
 
 
 def _check_level(alpha: float, n_params: int) -> None:
