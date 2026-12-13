@@ -82,7 +82,7 @@ Each method follows a published paper, and its module docstring lists the refere
 [methods pages](https://cardona-oss.gitlab.io/statsx/methods/intervals/) state the model,
 the formulas and the guarantee.
 
-Of the 41 method modules, 21 import the Rust extension `statsx._accel`, 14 import it through
+Of the 42 method modules, 21 import the Rust extension `statsx._accel`, 15 import it through
 another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysvalid`,
 `groupsequential`, `identify`, `multiple`, `rating`).
 
@@ -90,7 +90,8 @@ another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysval
 - Duration models: estimated time to finish, from past durations and from progress.
 - Intervals: proportions, bootstrap (percentile, basic, BCa), effect sizes, credible intervals.
 - Bayes: conjugate updates, lognormal prior from an expert interval, P(A > B).
-- Tests: multiple testing, equivalence (TOST), paired tests, agreement (kappa, alpha).
+- Tests: multiple testing, equivalence (TOST), paired tests, agreement (kappa, alpha), simultaneous
+  intervals for many differences against one reference.
 - Decisions: Monte Carlo cost, expected value of information, break-even.
 - Calibration: reliability, Brier decomposition, Platt scaling, isotonic regression.
 - Accuracy of a yes/no test from a 2x2 table: sensitivity, specificity, likelihood ratios,

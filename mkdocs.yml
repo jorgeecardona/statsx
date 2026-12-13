@@ -94,6 +94,7 @@ nav:
       - Trend, season and forecast of a count series: methods/trend.md
       - Effect of an intervention on a count series: methods/impact.md
       - Tests for paired results, equivalence and many tests: methods/tests.md
+      - Intervals that hold together for many differences: methods/simultaneous.md
       - Cluster points: methods/clustering.md
       - Map points in 2 or 3 dimensions: methods/embedding.md
       - Reduce many columns with PCA: methods/pca.md

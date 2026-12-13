@@ -22,6 +22,7 @@ you trust a number.
 | Any statistic and a sample | A bootstrap interval, with a named resample unit | `statsx.bootstrap` | [Intervals for a proportion, an effect size and any statistic](methods/intervals.md) |
 | Paired results (same items, two systems) | McNemar, sign, Wilcoxon, or a bootstrap difference | `statsx.paired` | [Tests for paired results, equivalence and many tests](methods/tests.md) |
 | Many p-values | Holm, Benjamini-Hochberg, q-values | `statsx.multiple` | [Tests for paired results, equivalence and many tests](methods/tests.md) |
+| Many candidates against one reference, on the same items | Intervals that hold together, adjusted p-values, and the side | `statsx.simultaneous` | [Intervals that hold together for many differences](methods/simultaneous.md) |
 | A margin of practical equivalence | TOST or the ROPE probability | `statsx.equivalence` | [Tests for paired results, equivalence and many tests](methods/tests.md) |
 | Two posteriors | P(A > B) and a summary of the difference | `statsx.posterior` | [Priors, conjugate updates and posterior summaries](methods/bayes.md) |
 

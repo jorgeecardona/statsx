@@ -116,6 +116,20 @@ def _kind(unit: ResampleUnit) -> tuple[str, npt.NDArray[np.int64] | None, int]:
             return "block", None, length
 
 
+def resample_indices(
+    n: int, unit: ResampleUnit, n_resamples: int, seed: int
+) -> tuple[npt.NDArray[np.uint64], npt.NDArray[np.uint64]]:
+    """Return the resampled row numbers and the offsets of each resample in them.
+
+    Resample ``r`` is ``indices[offsets[r]:offsets[r + 1]]``. The same ``seed`` gives the same
+    resamples, and the draw does not depend on the data, so several columns can share it.
+    """
+    kind, labels, block_length = _kind(unit)
+    return _accel.bootstrap_indices(
+        n, kind, n_resamples, seed, labels=labels, block_length=block_length
+    )
+
+
 def _in_chunks(
     values: npt.NDArray[np.float64], rows: npt.NDArray[np.intp], statistic: Statistic
 ) -> npt.NDArray[np.float64]:
@@ -180,10 +194,7 @@ def bootstrap(  # noqa: PLR0913 (the last five are keyword-only settings)
         raise ValueError("vectorized needs resamples of one length: not Clustered")
     values = np.asarray(data, dtype=np.float64)
     n = values.shape[0] if values.ndim > 0 else 0
-    kind, labels, block_length = _kind(unit)
-    indices, offsets = _accel.bootstrap_indices(
-        n, kind, n_resamples, seed, labels=labels, block_length=block_length
-    )
+    indices, offsets = resample_indices(n, unit, n_resamples, seed)
     if vectorized:
         rows = indices.astype(np.intp).reshape(n_resamples, -1)
         replicates = _in_chunks(values, rows, statistic)

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The new `statsx.simultaneous` gives one interval per comparison that hold together with the level,
+  and two-sided and one-sided adjusted p-values, by a max-t bootstrap that draws the items once for
+  all comparisons. `simultaneous_differences` takes an items x K matrix of differences,
+  `simultaneous_intervals` takes the estimates and the influence of each item (for a ratio of sums,
+  `ratio_of_sums` gives both), and `Clustered` units work. `statsx.bootstrap.resample_indices` gives
+  the shared resamples.
 - `simultaneous=True` on `TrendFit.band`, `Forecast.bands` and `Effect.band` gives a credible band
   that holds the whole curve with at least the level, not each month alone. `simultaneous_band` in
   `statsx.posterior` does the same for any draws, and `Band` has `simultaneous` and

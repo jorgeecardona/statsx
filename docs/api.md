@@ -134,6 +134,12 @@ Every public function and class, with its docstring.
     options:
       heading_level: 3
 
+## statsx.simultaneous
+
+::: statsx.simultaneous
+    options:
+      heading_level: 3
+
 ## statsx.equivalence
 
 ::: statsx.equivalence
