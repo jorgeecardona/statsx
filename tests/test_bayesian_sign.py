@@ -3,8 +3,8 @@
 The reference is the construction of ``baycomp.SignTest`` (Benavoli et al. 2017): a Dirichlet
 draw of ``counts + 1e-4`` with the prior strength added on the rope, and the share of draws in
 which each of the three is the largest. It is rebuilt here with ``numpy.random`` so that the test
-needs no ``baycomp``. The second reference is exact: with no ties the rope never leads and the
-candidate leads when a ``Beta`` share is above one half.
+needs no ``baycomp``. The second reference is exact: with no pairs inside the rope it never leads and the
+negative outcome leads when a ``Beta`` share is above one half.
 """
 
 import math
@@ -78,7 +78,7 @@ def test_bad_input_is_refused(call: object) -> None:
 def test_the_three_probabilities_add_up_to_one_and_the_result_records_its_inputs() -> None:
     result = bayesian_sign_test(18, 7, 5, seed=5)
     assert isinstance(result, SignTestPosterior)
-    assert result.p_candidate + result.p_rope + result.p_deployed == pytest.approx(1.0, abs=1e-12)
+    assert result.p_negative + result.p_rope + result.p_positive == pytest.approx(1.0, abs=1e-12)
     assert result.counts == (18, 7, 5)
     assert result.prior == (1e-4, 1.0, 1e-4)
     assert result.n_samples == 50_000
@@ -86,40 +86,42 @@ def test_the_three_probabilities_add_up_to_one_and_the_result_records_its_inputs
     assert bayesian_sign_test(18, 7, 5, seed=5) == result
 
 
-def test_without_ties_the_candidate_leads_when_its_share_is_above_one_half() -> None:
+def test_without_rope_pairs_the_negative_outcome_leads_above_one_half() -> None:
     n = 400_000
     result = bayesian_sign_test(30, 0, 20, prior=(1e-4, 1e-4, 1e-4), n_samples=n, seed=7)
     exact = float(beta_sf(0.5, 30.0001, 20.0001))
-    assert result.p_candidate == pytest.approx(exact, abs=_monte_carlo_error(exact, n))
+    assert result.p_negative == pytest.approx(exact, abs=_monte_carlo_error(exact, n))
     assert result.p_rope < 1e-3
-    assert result.p_deployed == pytest.approx(1.0 - exact, abs=_monte_carlo_error(exact, n))
+    assert result.p_positive == pytest.approx(1.0 - exact, abs=_monte_carlo_error(exact, n))
 
 
 @pytest.mark.parametrize(
-    ("wins", "ties", "losses"), [(18, 7, 5), (3, 40, 4), (60, 10, 30), (0, 0, 0)]
+    ("negative", "rope", "positive"), [(18, 7, 5), (3, 40, 4), (60, 10, 30), (0, 0, 0)]
 )
 def test_the_probabilities_match_the_baycomp_construction(
-    wins: int, ties: int, losses: int
+    negative: int, rope: int, positive: int
 ) -> None:
     n = 100_000
-    ours = bayesian_sign_test(wins, ties, losses, n_samples=n, seed=11)
+    ours = bayesian_sign_test(negative, rope, positive, n_samples=n, seed=11)
     rng = np.random.RandomState(0)
-    alpha = np.array([wins, ties, losses], dtype=float) + 0.0001  # baycomp: numerical stability
+    alpha = (
+        np.array([negative, rope, positive], dtype=float) + 0.0001
+    )  # baycomp: numerical stability
     alpha[1] += 1.0  # baycomp: the prior strength, on the rope
     reference = np.bincount(np.argmax(rng.dirichlet(alpha, 1_000_000), axis=1), minlength=3)
     reference = reference / 1_000_000
-    for got, want in zip((ours.p_candidate, ours.p_rope, ours.p_deployed), reference, strict=True):
+    for got, want in zip((ours.p_negative, ours.p_rope, ours.p_positive), reference, strict=True):
         assert got == pytest.approx(want, abs=_monte_carlo_error(want, n, repeats=1.2))
 
 
-def test_ties_go_to_the_rope_and_swapping_the_systems_swaps_the_outer_probabilities() -> None:
+def test_pairs_inside_the_rope_go_to_the_rope_and_swapping_x_and_y_swaps_the_outer_ones() -> None:
     assert bayesian_sign_test(0, 40, 0).p_rope > 0.999
     n = 200_000
     forward = bayesian_sign_test(25, 10, 12, n_samples=n, seed=1)
     backward = bayesian_sign_test(12, 10, 25, n_samples=n, seed=2)
     tolerance = _monte_carlo_error(0.5, n, repeats=2.0)
-    assert forward.p_candidate == pytest.approx(backward.p_deployed, abs=tolerance)
-    assert forward.p_deployed == pytest.approx(backward.p_candidate, abs=tolerance)
+    assert forward.p_negative == pytest.approx(backward.p_positive, abs=tolerance)
+    assert forward.p_positive == pytest.approx(backward.p_negative, abs=tolerance)
     assert forward.p_rope == pytest.approx(backward.p_rope, abs=tolerance)
 
 

@@ -44,28 +44,34 @@ Failing to show equivalence does not show a difference.
 
 ## Bayesian sign test
 
-`bayesian_sign_test(candidate_wins, ties, deployed_wins)` answers one question: is the candidate
-better than the deployed system, the same in practice, or worse? A tie is an item where the two systems
-differ by less than your region of practical equivalence (the rope).
+`bayesian_sign_test(n_negative, n_rope, n_positive)` answers one question about paired measurements:
+is the difference practically negative, practically zero, or practically positive?
+
+For each pair compute \(d = x - y\). Choose a rope, the width of the region of differences that count
+as practically zero (see Equivalence above). Then count the pairs with \(d < -\text{rope}\)
+(`n_negative`), with \(|d| \le \text{rope}\) (`n_rope`, which includes the exact ties) and with
+\(d > \text{rope}\) (`n_positive`).
 
 The shares of the three outcomes are \(\mathrm{Dirichlet}(\text{counts} + \text{prior})\). The result is
-the share of draws in which each outcome is the largest: `p_candidate`, `p_rope` and `p_deployed`. They
-add up to 1.
+the share of draws in which each outcome is the largest: `p_negative`, `p_rope` and `p_positive`. They
+add up to 1. Swap the roles of \(x\) and \(y\) and the two outer probabilities swap. Benavoli et al.
+(2017) call the negative outcome "left" and the positive one "right".
 
-The default prior is `(1e-4, 1.0, 1e-4)`: a weight of 1 on the rope, and 1e-4 on each side to keep the
-draws away from 0. This is the convention of `baycomp.SignTest` (Benavoli et al. 2017). `baycomp` adds its
-1e-4 to the rope too, so its rope weight is 1.0001; the difference is far below the Monte Carlo error.
-Each probability has an error of about \(\sqrt{p(1-p)/n}\) with `n_samples=50000` draws, at most 0.002.
+The default prior is `(1e-4, 1.0, 1e-4)`: a weight of 1 on the rope, and 1e-4 on each outer outcome to
+keep the draws away from 0. This is the convention of `baycomp.SignTest` (Benavoli et al. 2017).
+`baycomp` adds its 1e-4 to the rope too, so its rope weight is 1.0001; the difference is far below the
+Monte Carlo error. Each probability has an error of about \(\sqrt{p(1-p)/n}\) with `n_samples=50000`
+draws, at most 0.002.
 
 ```python
 from statsx.paired import bayesian_sign_test
 
-result = bayesian_sign_test(18, 7, 5, seed=0)
-print(f"candidate {result.p_candidate:.3f}, rope {result.p_rope:.3f}, deployed {result.p_deployed:.3f}")
+result = bayesian_sign_test(5, 7, 18, seed=0)
+print(f"negative {result.p_negative:.3f}, rope {result.p_rope:.3f}, positive {result.p_positive:.3f}")
 ```
 
 ```text
-candidate 0.977, rope 0.021, deployed 0.002
+negative 0.002, rope 0.020, positive 0.978
 ```
 
 `Dirichlet.sample(n, seed=...)` in `statsx.conjugate` gives the draws, one row per draw.
@@ -178,7 +184,7 @@ p-value above the threshold. Use `storey` with many tests.
   edge of the margin is at most `alpha`.
 - One margin gives the TOST test and the ROPE probability.
 - The Bayesian sign test matches the construction of `baycomp.SignTest` on four count tables, and matches
-  the exact beta tail when there are no ties. Swapping the systems swaps the outer probabilities.
+  the exact beta tail when no pair is inside the rope. Swapping \(x\) and \(y\) swaps the outer probabilities.
 - Every p-value and rejection matches an exact reference (`Fraction` and `math.comb`, whole-number
   counts) on boundary and far-tail inputs: A winning all of 54 or more items in McNemar's exact test
   gives \(2^{1-n}\), not 0; the TOST, group sequential and Kolmogorov-Smirnov tails keep their

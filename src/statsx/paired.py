@@ -13,9 +13,9 @@ tests look at the differences, so they ignore the spread between items.
   a normal approximation with a tie correction.
 - ``bootstrap_difference``: the mean difference with a bootstrap interval, no distribution
   assumed.
-- ``bayesian_sign_test``: from the counts of wins, ties and losses of a candidate against a
-  deployed system, the probability that the candidate, the region of practical equivalence (the
-  ties) or the deployed system has the largest share.
+- ``bayesian_sign_test``: from the number of pairs whose difference is below, inside and above
+  the region of practical equivalence (the rope), the probability that each of the three
+  outcomes has the largest share.
 
 References:
     McNemar, Q. (1947). Note on the sampling error of the difference between correlated
@@ -260,27 +260,28 @@ def bootstrap_difference(  # noqa: PLR0913 (settings are keyword-only)
 
 @dataclass(frozen=True, slots=True)
 class SignTestPosterior:
-    """The result of the Bayesian sign test: who has the largest share, as three probabilities.
+    """The result of the Bayesian sign test: three probabilities that add up to 1.
 
-    The three probabilities add up to 1. Each one is the share of Dirichlet draws in which that
-    outcome has the largest share, so each has a Monte Carlo error of about
+    The paired difference is ``d = x - y`` and the rope is the region of differences that count
+    as practically zero, ``|d| <= rope``. Each probability is the share of Dirichlet draws in
+    which that outcome has the largest share, so each has a Monte Carlo error of about
     ``sqrt(p (1 - p) / n_samples)``.
 
     Args:
-        p_candidate: The probability that the candidate wins more often than the deployed
-            system and than the ties.
-        p_rope: The probability that the ties (the region of practical equivalence) are the
-            largest share.
-        p_deployed: The probability that the deployed system has the largest share.
-        counts: The wins of the candidate, the ties, and the wins of the deployed system.
+        p_negative: The probability that the share of pairs with ``d < -rope`` is the largest.
+            In Benavoli et al. (2017) this is the "left" outcome.
+        p_rope: The probability that the share of pairs with ``|d| <= rope`` is the largest.
+        p_positive: The probability that the share of pairs with ``d > rope`` is the largest.
+            In Benavoli et al. (2017) this is the "right" outcome.
+        counts: The counts ``(n_negative, n_rope, n_positive)``.
         prior: The Dirichlet prior added to ``counts``, in the same order.
         n_samples: The number of Dirichlet draws.
         assumption: The assumption behind the probabilities, in words.
     """
 
-    p_candidate: float
+    p_negative: float
     p_rope: float
-    p_deployed: float
+    p_positive: float
     counts: tuple[int, int, int]
     prior: tuple[float, float, float]
     n_samples: int
@@ -288,31 +289,33 @@ class SignTestPosterior:
 
 
 def bayesian_sign_test(  # noqa: PLR0913 (settings are keyword-only)
-    candidate_wins: int,
-    ties: int,
-    deployed_wins: int,
+    n_negative: int,
+    n_rope: int,
+    n_positive: int,
     *,
     prior: tuple[float, float, float] = (1e-4, 1.0, 1e-4),
     n_samples: int = 50_000,
     seed: int = 0,
 ) -> SignTestPosterior:
-    """Return the probability that the candidate, the ties and the deployed system each lead.
+    """Return the probability that each of negative, rope and positive has the largest share.
 
-    The shares of the three outcomes are ``Dirichlet(counts + prior)``. A tie is an item where
-    the two systems differ by less than the region of practical equivalence, so it counts for
-    the rope. The result is the share of draws in which each outcome is the largest.
+    For each pair compute the difference ``d = x - y``. ``n_negative`` counts the pairs with
+    ``d < -rope``, ``n_rope`` the pairs with ``|d| <= rope`` (the region of practical
+    equivalence, which includes the exact ties), and ``n_positive`` the pairs with ``d > rope``.
+    The shares of the three outcomes are ``Dirichlet(counts + prior)``, and the result is the
+    share of draws in which each outcome is the largest. The sign convention of ``d`` is yours:
+    swap the roles of ``x`` and ``y`` and the two outer probabilities swap.
 
     The default prior is the one of ``baycomp.SignTest`` (Benavoli et al. 2017): a weight of 1 on
-    the rope, which says the two systems are the same until the items show otherwise, and 1e-4 on
-    each side, which only keeps the draws away from 0. ``baycomp`` also adds its 1e-4 to the rope
-    (1.0001 against 1 here), a difference far below the Monte Carlo error.
+    the rope, which says the two measures are the same until the pairs show otherwise, and 1e-4
+    on each outer outcome, which only keeps the draws away from 0. ``baycomp`` also adds its 1e-4
+    to the rope (1.0001 against 1 here), a difference far below the Monte Carlo error.
 
     Args:
-        candidate_wins: Items where the candidate is better than the deployed system by more
-            than the rope.
-        ties: Items inside the rope.
-        deployed_wins: Items where the deployed system is better by more than the rope.
-        prior: Dirichlet weights for (candidate, rope, deployed); all above 0.
+        n_negative: Pairs with ``d < -rope``.
+        n_rope: Pairs with ``|d| <= rope``.
+        n_positive: Pairs with ``d > rope``.
+        prior: Dirichlet weights for (negative, rope, positive); all above 0.
         n_samples: Number of Dirichlet draws; the error of each probability is about
             ``0.5 / sqrt(n_samples)`` at most.
         seed: Seed of the draws; the same seed gives the same result.
@@ -321,26 +324,26 @@ def bayesian_sign_test(  # noqa: PLR0913 (settings are keyword-only)
         ValueError: If a count is not a whole number of at least 0, a prior weight is not above
             0, or ``n_samples`` is below 1.
     """
-    counts = (candidate_wins, ties, deployed_wins)
+    counts = (n_negative, n_rope, n_positive)
     if not all(math.isfinite(c) and c >= 0 and c == int(c) for c in counts):
         raise ValueError(f"counts must be whole numbers of at least 0, got {counts}")
     if not all(math.isfinite(w) and w > 0.0 for w in prior):
         raise ValueError(f"every prior weight must be above 0, got {prior}")
     if n_samples < 1:
         raise ValueError(f"n_samples must be at least 1, got {n_samples}")
-    whole = (int(candidate_wins), int(ties), int(deployed_wins))
+    whole = (int(n_negative), int(n_rope), int(n_positive))
     alpha = tuple(float(c) + w for c, w in zip(whole, prior, strict=True))
     shares = Dirichlet(alpha).sample(n_samples, seed=seed)
     winners = np.bincount(np.argmax(shares, axis=1), minlength=3) / n_samples
     return SignTestPosterior(
-        p_candidate=float(winners[0]),
+        p_negative=float(winners[0]),
         p_rope=float(winners[1]),
-        p_deployed=float(winners[2]),
+        p_positive=float(winners[2]),
         counts=whole,
         prior=prior,
         n_samples=n_samples,
         assumption=(
-            "items are independent; the shares of candidate wins, ties and deployed wins are "
-            "Dirichlet(counts + prior); a tie counts for the region of practical equivalence"
+            "pairs are independent; the shares of pairs with a difference below, inside and above "
+            "the rope are Dirichlet(counts + prior)"
         ),
     )

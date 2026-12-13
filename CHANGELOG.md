@@ -32,10 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   resamples items. `sign_agreement` is the share of items with the same sign, with a Wilson interval.
   `ols_line` gives the slope and the intercept with Student t intervals, `r_squared` and the residual
   standard deviation.
-- `bayesian_sign_test(candidate_wins, ties, deployed_wins)` in `statsx.paired` gives the probability that
-  the candidate, the ties (the region of practical equivalence) or the deployed system has the largest
-  share under `Dirichlet(counts + prior)`. The default prior, `(1e-4, 1.0, 1e-4)`, follows `baycomp.SignTest`.
-  `Dirichlet.sample(n, seed=...)` in `statsx.conjugate` gives the draws.
+- `bayesian_sign_test(n_negative, n_rope, n_positive)` in `statsx.paired` gives the probability that the
+  paired differences below, inside and above the region of practical equivalence (the rope) have the
+  largest share under `Dirichlet(counts + prior)`. The default prior, `(1e-4, 1.0, 1e-4)`, follows
+  `baycomp.SignTest`. `Dirichlet.sample(n, seed=...)` in `statsx.conjugate` gives the draws.
 - The new `statsx.special` gives the cdf, survival function and quantile of the beta, Student t and
   chi-square distributions on arrays: `beta_cdf`, `beta_sf`, `beta_ppf`, `t_cdf`, `t_sf`, `t_ppf`,
   `chi2_cdf`, `chi2_sf`, `chi2_ppf`. The relative error is at most 1e-11 for shape parameters up to 1000,
