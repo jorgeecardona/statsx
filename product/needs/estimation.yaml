@@ -65,13 +65,25 @@ needs:
     proofs:
       - "test:tests/test_result.py::test_estimate_exposes_estimate_interval_n_and_assumption_as_frozen_fields"
   - id: ES-7
-    text: When the caller has two real-valued measures, they can get Pearson and Spearman
-      correlation with an interval.
+    text: When the caller has two real-valued measures of the same items, they can get
+      Pearson and Spearman correlation with an interval, the share of items where the two
+      signs agree with a Wilson interval, and an ordinary least squares line of one on
+      the other (slope and intercept with intervals).
     sources:
     - kind: secondary
       who: user replacing hand-rolled statistics with statsx 0.1.102
       locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
       date: '2026-12-13'
+    proofs:
+    - "test:tests/test_linear_correlation.py::test_pearson_matches_the_r_example_of_cor_test"
+    - "test:tests/test_linear_correlation.py::test_pearson_equals_the_exact_fraction_computation_and_is_symmetric"
+    - "test:tests/test_linear_correlation.py::test_spearman_is_pearson_of_the_midranks_and_matches_the_r_example"
+    - "test:tests/test_linear_correlation.py::test_the_spearman_interval_is_the_bonett_wright_interval"
+    - "test:tests/test_linear_correlation.py::test_the_variance_of_atanh_spearman_is_one_plus_half_rho_squared_over_n_minus_3"
+    - "test:tests/test_linear_correlation.py::test_the_spearman_interval_covers_the_true_value_at_the_stated_level"
+    - "test:tests/test_linear_correlation.py::test_sign_agreement_counts_the_matching_signs_and_uses_the_wilson_interval"
+    - "test:tests/test_linear_correlation.py::test_the_least_squares_line_equals_the_exact_fraction_solution"
+    - "test:tests/test_linear_correlation.py::test_the_slope_and_intercept_intervals_cover_the_truth_at_the_stated_level"
     draft: true
     draft_added: '2026-12-13'
   - id: ES-8

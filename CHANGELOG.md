@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pearson`, `spearman`, `sign_agreement` and `ols_line` in `statsx.correlation`. Pearson has a Fisher z
+  interval. Spearman uses midranks, and its default interval is the Fisher interval with the variance
+  `(1 + rho^2 / 2) / (n - 3)` of Bonett and Wright (2000), checked by simulation; `interval="bootstrap"`
+  resamples items. `sign_agreement` is the share of items with the same sign, with a Wilson interval.
+  `ols_line` gives the slope and the intercept with Student t intervals, `r_squared` and the residual
+  standard deviation.
 - `bayesian_sign_test(candidate_wins, ties, deployed_wins)` in `statsx.paired` gives the probability that
   the candidate, the ties (the region of practical equivalence) or the deployed system has the largest
   share under `Dirichlet(counts + prior)`. The default prior, `(1e-4, 1.0, 1e-4)`, follows `baycomp.SignTest`.

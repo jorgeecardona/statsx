@@ -104,6 +104,7 @@ nav:
       - Accuracy of a yes/no test against a reference: methods/accuracy.md
       - Accuracy of a score against a reference: methods/score-accuracy.md
       - "Reliability of a sum score: alpha and omega": methods/reliability.md
+      - Pearson and Spearman correlation, sign agreement and a line: methods/correlation.md
       - Polychoric correlation of ordinal items: methods/polychoric.md
       - Prevalence and accuracy without a perfect reference: methods/prevalence.md
       - Pooled sensitivity and specificity of several studies: methods/meta-accuracy.md
