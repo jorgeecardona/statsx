@@ -261,6 +261,13 @@ needs:
     - kind: secondary
       who: user replacing hand-rolled statistics with statsx 0.1.106
       date: '2026-12-13'
+    proofs:
+    - "test:tests/test_paired_t.py::test_the_statistic_p_value_and_interval_match_scipy_stats"
+    - "test:tests/test_paired_t.py::test_a_far_tail_p_value_keeps_its_digits"
+    - "test:tests/test_paired_t.py::test_with_two_pairs_the_p_value_is_the_cauchy_tail"
+    - "test:tests/test_paired_t.py::test_with_three_pairs_the_p_value_is_the_closed_form_of_two_degrees_of_freedom"
+    - "test:tests/test_paired_t.py::test_swapping_a_and_b_gives_the_same_two_sided_p_value_and_swaps_the_one_sided_ones"
+    - "test:tests/test_paired_t.py::test_the_interval_level_and_the_one_sided_intervals_follow_the_alternative"
     draft: true
     draft_added: '2026-12-13'
 

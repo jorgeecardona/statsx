@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `paired_t_test(a, b, alternative=..., level=...)` in `statsx.paired` is the paired t test: the t
+  statistic, the degrees of freedom, the p-value by the survival function (two-sided or one-sided) and
+  the t interval of the mean difference. It matches `scipy.stats.ttest_1samp`.
 - `norm_cdf`, `norm_sf` and `norm_ppf` in `statsx.special` give the standard normal cdf, survival function and
   quantile on arrays. They use `erfc`, so a tail keeps its digits; the relative error is at most 1e-12 for
   `norm_cdf` and `norm_sf`, and about 1e-15 for `norm_ppf`, measured against mpmath.

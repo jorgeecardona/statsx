@@ -7,6 +7,10 @@ tests look at the differences, so they ignore the spread between items.
   disagree count. The exact test is a binomial test on those items; it is the default.
 - ``sign_test``: the share of items where A beats B, against one half. It uses the direction of
   each difference only, so outliers do not move it, and it has low power.
+- ``paired_t_test``: the paired t test, the one-sample t test of the differences ``a - b``
+  against 0, with the t statistic, the degrees of freedom, the p-value by the survival function
+  (two-sided or one-sided) and the t interval of the mean difference. It assumes the differences
+  are about normal, which the sign test and Wilcoxon do not.
 - ``wilcoxon``: the signed-rank test. It uses direction and size of the differences, and is
   stronger than the sign test when the differences are roughly symmetric. Zero differences are
   dropped. For up to 50 non-zero differences the p-value is exact (it handles ties); above that,
@@ -28,6 +32,10 @@ References:
 
     Dixon, W. J., & Mood, A. M. (1946). The statistical sign test. *Journal of the American
     Statistical Association* 41(236):557-566. https://doi.org/10.1080/01621459.1946.10501898.
+
+    Student (1908). The probable error of a mean. *Biometrika* 6(1):1-25.
+    https://doi.org/10.2307/2331554. The t distribution; ``paired_t_test`` is its test of a mean
+    difference.
 
     Wilcoxon, F. (1945). Individual comparisons by ranking methods. *Biometrics Bulletin*
     1(6):80-83. https://doi.org/10.2307/3001968.
@@ -59,7 +67,9 @@ from statsx import _accel
 from statsx._ranks import midranks
 from statsx.bootstrap import IID, IntervalMethod, bootstrap
 from statsx.conjugate import Dirichlet
-from statsx.result import Estimate
+from statsx.errors import UnfittableInput
+from statsx.result import Estimate, Interval
+from statsx.special import t_ppf, t_sf
 
 EXACT_LIMIT = 50
 """Largest number of non-zero differences for which Wilcoxon's p-value is exact."""
@@ -231,6 +241,99 @@ def wilcoxon(a: npt.ArrayLike, b: npt.ArrayLike) -> PairedTest:
         p,
         n,
         f"items are independent and the differences are symmetric about their centre; {how}",
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PairedTTest(PairedTest):
+    """The result of ``paired_t_test``: a ``PairedTest`` with the t distribution and the interval.
+
+    ``statistic`` is the t statistic, ``p_value`` the p-value of the stated alternative, and ``n``
+    the number of pairs.
+
+    Args:
+        df: The degrees of freedom, ``n - 1``.
+        difference: The mean of ``a - b`` with its t interval. The interval is two-sided for
+            ``"two-sided"``, ``(lower, inf)`` for ``"greater"`` and ``(-inf, upper)`` for
+            ``"less"``.
+        alternative: ``"two-sided"``, ``"greater"`` (the mean of ``a - b`` is above 0) or
+            ``"less"``.
+    """
+
+    df: float
+    difference: Estimate
+    alternative: Literal["two-sided", "greater", "less"]
+
+
+def paired_t_test(
+    a: npt.ArrayLike,
+    b: npt.ArrayLike,
+    *,
+    alternative: Literal["two-sided", "greater", "less"] = "two-sided",
+    level: float = 0.95,
+) -> PairedTTest:
+    """Test whether the mean of the paired differences ``a - b`` is 0 (the paired t test).
+
+    It is the one-sample t test of ``d = a - b`` against 0: ``t = mean(d) / (sd(d) / sqrt(n))``
+    on ``n - 1`` degrees of freedom, as ``scipy.stats.ttest_rel``. The p-value comes from the
+    survival function, so a tiny p-value keeps its digits. It assumes independent pairs and
+    differences that are about normal; the sign test and Wilcoxon do not need normality.
+
+    Args:
+        a: A measure of each item.
+        b: The other measure of the same items; ``b[i]`` is paired with ``a[i]``.
+        alternative: ``"two-sided"`` (the mean differs from 0), ``"greater"`` (it is above 0) or
+            ``"less"`` (it is below 0).
+        level: Coverage of the interval of the mean difference, in (0, 1). For a one-sided
+            alternative the interval is one-sided at this level.
+
+    Raises:
+        UnfittableInput: If the differences are all equal, so that they have no spread.
+        ValueError: If the arrays differ in length, have fewer than 2 pairs, are not finite,
+            ``alternative`` is unknown, or ``level`` is not in (0, 1).
+    """
+    if alternative not in ("two-sided", "greater", "less"):
+        raise ValueError(
+            f"alternative must be 'two-sided', 'greater' or 'less', got {alternative!r}"
+        )
+    if not 0.0 < level < 1.0:
+        raise ValueError(f"level must be in (0, 1), got {level}")
+    d = _pair(a, b)
+    n = d.size
+    if n < 2:  # noqa: PLR2004 (a spread needs 2 values)
+        raise ValueError(f"need at least 2 pairs, got {n}")
+    sd = float(d.std(ddof=1))
+    if sd == 0.0:
+        raise UnfittableInput("the differences are all equal: the t test is undefined")
+    mean, df = float(d.mean()), float(n - 1)
+    se = sd / math.sqrt(n)
+    t = mean / se
+    if alternative == "two-sided":
+        p = min(1.0, 2.0 * float(t_sf(abs(t), df)[()]))
+        half = float(t_ppf(0.5 + level / 2.0, df)[()]) * se
+        interval = Interval(mean - half, mean + half, level)
+    else:
+        sign = 1.0 if alternative == "greater" else -1.0
+        p = float(t_sf(sign * t, df)[()])
+        reach = float(t_ppf(level, df)[()]) * se
+        interval = (
+            Interval(mean - reach, math.inf, level)
+            if alternative == "greater"
+            else Interval(-math.inf, mean + reach, level)
+        )
+    assumption = (
+        "pairs are independent and the differences are about normal; one-sample t test of the "
+        f"differences against 0, {alternative}"
+    )
+    return PairedTTest(
+        test="paired t test",
+        statistic=t,
+        p_value=p,
+        n=n,
+        assumption=assumption,
+        df=df,
+        difference=Estimate(mean, interval, n, assumption),
+        alternative=alternative,
     )
 
 

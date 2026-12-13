@@ -14,6 +14,7 @@ after. The tests look at the differences, so the spread between items does not e
 | `mcnemar` | right or wrong, per item and system | only the items where the systems disagree | most items agree: few items count |
 | `sign_test` | a score per item and system | the direction of each difference | the size of the differences matters |
 | `wilcoxon` | a score per item and system | direction and size (signed ranks) | the differences are far from symmetric |
+| `paired_t_test` | a score per item and system | the mean and the spread of the differences | the differences are far from normal, or have outliers |
 | `bootstrap_difference` | a score per item and system | the mean difference, resampled in pairs | very few items |
 
 `mcnemar` is a binomial test of \(b\) out of \(b + c\) against one half, where \(b\) counts the items only
@@ -21,6 +22,13 @@ A gets right and \(c\) the items only B gets right (McNemar 1947). `exact=False`
 form with the continuity correction of Edwards (1948). `wilcoxon` drops zero differences. Its p-value is
 exact for up to 50 non-zero differences, with ties, and a normal approximation with a tie correction
 above that.
+
+`paired_t_test(a, b)` is the one-sample t test of the differences \(d = a - b\) against 0:
+\(t = \bar d / (s_d / \sqrt{n})\) on \(n - 1\) degrees of freedom (Student 1908), the test of
+`scipy.stats.ttest_rel`. It returns the statistic, the degrees of freedom, the p-value and the t interval of
+the mean difference. `alternative="greater"` or `"less"` gives the one-sided p-value and a one-sided
+interval. The p-value comes from the survival function, so a tiny value keeps its digits. It needs
+differences that are about normal; with outliers, use `wilcoxon` or `sign_test`.
 
 Turning a score into right or wrong throws away information. The example shows it.
 
@@ -102,6 +110,7 @@ unstable, as the example shows.
 - The items are independent. Two rows from one prompt, one user or one session break every p-value here.
 - Paired data: the pair is the unit. The two measurements of an item are the only link between rows.
 - `mcnemar` and `sign_test`: under no difference each item favours A or B with probability one half.
+- `paired_t_test`: the differences are independent and about normal.
 - `wilcoxon`: the differences are centred on zero under no difference. The test is strongest when they are
   roughly symmetric.
 - `tost`: the differences are independent and about normal. The margin is a choice you make from the
@@ -180,6 +189,9 @@ p-value above the threshold. Use `storey` with many tests.
 - Wilcoxon matches the enumeration of all sign assignments, with and without ties, and the example of
   Hollander and Wolfe. The normal approximation agrees with the exact test near the limit of 50.
 - The paired tests keep their size and have power in simulation.
+- `paired_t_test` matches `scipy.stats.ttest_1samp` (statistic, p-value for the three alternatives, and the
+  interval) to a relative 1e-10, and a p-value of 1.6e-61 to 1e-9. With 2 and 3 pairs it equals the closed
+  forms of the t tail. Swapping `a` and `b` gives the same two-sided p-value.
 - TOST is the same as the \(1 - 2\alpha\) interval lying inside the margin, and the error rate at the
   edge of the margin is at most `alpha`.
 - One margin gives the TOST test and the ROPE probability.
