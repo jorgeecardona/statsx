@@ -170,7 +170,6 @@ ONE_MINUS_CDF = re.compile(r"\b1(\.0)?\s*-\s*[\w.]*cdf\w*\(")
 NOT_A_P_VALUE = "not a p-value"
 
 
-@pytest.mark.xfail(strict=True, reason="#33: five places still compute a tail as 1 - cdf")
 def test_no_tail_probability_is_computed_as_one_minus_a_cdf() -> None:
     """``1.0 - cdf(x)`` rounds to 0 for x in the far tail: use the other tail (symmetry)."""
     found = [

@@ -36,6 +36,10 @@ margin". Both must reject, so the p-value is the larger of the two. This is the 
 counterpart: the share of posterior draws of the difference inside the margin (Kruschke 2018). One
 margin serves both, so the two answers mean the same thing.
 
+`tost` returns both one-sided p-values: `p_lower` tests that the difference is at or below the lower
+margin and `p_upper` that it is at or above the upper margin. `p_value` is their maximum, and
+`equivalent` means `p_value < alpha` (a p-value equal to `alpha` does not show equivalence).
+
 Failing to show equivalence does not show a difference.
 
 ## Many tests
@@ -48,6 +52,12 @@ tests are rejected at level `alpha`.
 | `holm` | the chance of any false rejection (family-wise error) | nothing about the dependence |
 | `bh` | the expected share of false rejections among the rejections | independent or positively dependent tests |
 | `storey` | the same, scaled by an estimate \(\hat\pi_0\) of the share of true nulls | many tests |
+
+`rejected` is decided on the raw p-values with an exact comparison: `bh` rejects the first \(k\)
+p-values for the largest \(k\) with \(p_{(k)} \le k\,\alpha / m\), and `holm` steps down while
+\(p_{(i)}\,(m - i + 1) \le \alpha\). A p-value on the boundary is rejected, so `[0.05, 0.05, 0.05]`
+at `alpha=0.05` rejects all three with `bh`. `adjusted` is the floating-point formula, so at a boundary it
+can sit one rounding step above `alpha` while `rejected` is True.
 
 `storey` rejects more than `bh` when many tests have a real effect. It estimates \(\hat\pi_0\) from the
 p-values above a threshold `lambda_` (default 0.5), capped at 1. With a handful of tests that estimate is
@@ -139,6 +149,11 @@ p-value above the threshold. Use `storey` with many tests.
 - TOST is the same as the \(1 - 2\alpha\) interval lying inside the margin, and the error rate at the
   edge of the margin is at most `alpha`.
 - One margin gives the TOST test and the ROPE probability.
+- Every p-value and rejection matches an exact reference (`Fraction` and `math.comb`, whole-number
+  counts) on boundary and far-tail inputs: A winning all of 54 or more items in McNemar's exact test
+  gives \(2^{1-n}\), not 0; the TOST, group sequential and Kolmogorov-Smirnov tails keep their
+  digits; swapping A and B gives the same p-value; `bh` rejects ties on the boundary. No code in
+  `src` computes a tail as `1 - cdf`.
 
 ## References
 

@@ -118,22 +118,24 @@ def kolmogorov_sf(lam: float) -> float:
 def _ks_exact_sf(n: int, m: int, gap: int) -> float:
     """Return P(D >= gap / (n m)) without ties, by counting lattice paths (Hodges 1958).
 
-    ``f[i][j]`` is the share of the paths to ``(i, j)`` that stay where ``|i m - j n| < gap``.
+    ``f[i][j]`` is the share of the paths to ``(i, j)`` that have left the band ``|i m - j n| <
+    gap``. It is built from the paths that leave, not as ``1 - (share that stay)``, so a p-value
+    far below 1e-16 keeps its digits.
     """
     previous = np.zeros(m + 1)
     for i in range(n + 1):
         current = np.zeros(m + 1)
         for j in range(m + 1):
             if abs(i * m - j * n) >= gap:
+                current[j] = 1.0
                 continue
             if i == 0 and j == 0:
-                current[0] = 1.0
                 continue
             up = i * previous[j] if i > 0 else 0.0
             left = j * current[j - 1] if j > 0 else 0.0
             current[j] = (up + left) / (i + j)
         previous = current
-    return float(min(max(1.0 - previous[m], 0.0), 1.0))
+    return float(min(max(previous[m], 0.0), 1.0))
 
 
 def ks_test(a: npt.ArrayLike, b: npt.ArrayLike) -> DriftTest:

@@ -67,6 +67,12 @@ def cohen_kappa(  # noqa: PLR0913 (settings are keyword-only)
 ) -> Estimate:
     """Return Cohen's kappa of two raters' labels with a bootstrap interval over the items.
 
+    A resample in which every rating is in one category has no kappa. Those resamples are left
+    out of the interval, the call warns with their count, and the count is in ``assumption``.
+    When fewer than half of the resamples have a kappa the interval is ``(nan, nan)``. With
+    perfect agreement on 2 categories the interval is ``(1, 1)``: that is the limit of the
+    bootstrap (every resample agrees), not a statement that kappa is known exactly.
+
     Args:
         a: The first rater's label for each item.
         b: The second rater's label for each item.
@@ -114,7 +120,7 @@ def cohen_kappa(  # noqa: PLR0913 (settings are keyword-only)
         result.estimate.estimate,
         result.estimate.interval,
         int(x.size),
-        f"two raters, items independent; Cohen's {name}; bootstrap over items",
+        f"two raters, items independent; Cohen's {name}; bootstrap over items{result.dropped_note}",
     )
 
 
@@ -139,6 +145,12 @@ def fleiss_kappa(
     seed: int = 0,
 ) -> Estimate:
     """Return Fleiss' kappa from a table of counts, with a bootstrap interval over the items.
+
+    A resample in which every rating is in one category has no kappa. Those resamples are left
+    out of the interval, the call warns with their count, and the count is in ``assumption``.
+    When fewer than half of the resamples have a kappa the interval is ``(nan, nan)``. With
+    perfect agreement on 2 categories the interval is ``(1, 1)``: that is the limit of the
+    bootstrap (every resample agrees), not a statement that kappa is known exactly.
 
     Args:
         counts: Shape (items, categories); ``counts[i, j]`` is how many raters put item ``i`` in
@@ -167,7 +179,8 @@ def fleiss_kappa(
         result.estimate.estimate,
         result.estimate.interval,
         int(c.shape[0]),
-        f"{int(sums[0])} raters per item, items independent; Fleiss' kappa; bootstrap over items",
+        f"{int(sums[0])} raters per item, items independent; Fleiss' kappa; bootstrap over items"
+        f"{result.dropped_note}",
     )
 
 
@@ -236,6 +249,10 @@ def krippendorff_alpha(
 ) -> Estimate:
     """Return Krippendorff's alpha with a bootstrap interval over the units.
 
+    A resample in which every rating is one value has no alpha. Those resamples are left out of
+    the interval, the call warns with their count, and the count is in ``assumption``. When
+    fewer than half of the resamples have an alpha the interval is ``(nan, nan)``.
+
     Args:
         ratings: Shape (raters, units); use ``nan`` for a rating that is missing. A unit with
             fewer than 2 ratings is left out.
@@ -267,5 +284,5 @@ def krippendorff_alpha(
         result.estimate.interval,
         usable,
         f"{level_of_measurement} measurement, missing ratings allowed, units independent; "
-        "Krippendorff's alpha; bootstrap over units",
+        f"Krippendorff's alpha; bootstrap over units{result.dropped_note}",
     )

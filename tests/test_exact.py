@@ -53,7 +53,6 @@ def test_mcnemar_exact_is_the_binomial_sum_in_the_middle(b: int, c: int) -> None
     assert result.p_value == pytest.approx(_two_sided_binomial(b, b + c), rel=REL, abs=0.0)
 
 
-@pytest.mark.xfail(strict=True, reason="#33: the upper tail is 1 - cdf and rounds to 0")
 @pytest.mark.parametrize("n", [54, 80, 120])
 def test_mcnemar_exact_is_two_to_the_one_minus_n_when_one_system_wins_every_item(n: int) -> None:
     a_ok, b_ok = _wins(n, 0)
@@ -68,7 +67,6 @@ def test_mcnemar_exact_with_no_wins_for_a_is_two_to_the_one_minus_n(n: int) -> N
     assert mcnemar(a_ok, b_ok).p_value == pytest.approx(2.0**-n * 2.0, rel=REL, abs=0.0)
 
 
-@pytest.mark.xfail(strict=True, reason="#33: the upper tail is 1 - cdf and rounds to 0")
 @pytest.mark.parametrize(("b", "c"), [(54, 0), (60, 1), (100, 4), (70, 2)])
 def test_swapping_a_and_b_gives_the_same_p_value_for_mcnemar_in_the_far_tail(
     b: int, c: int
@@ -79,7 +77,6 @@ def test_swapping_a_and_b_gives_the_same_p_value_for_mcnemar_in_the_far_tail(
     assert backward.p_value == pytest.approx(forward.p_value, rel=REL, abs=0.0)
 
 
-@pytest.mark.xfail(strict=True, reason="#33: the upper tail is 1 - cdf and rounds to 0")
 @pytest.mark.parametrize(("wins", "losses", "ties"), [(54, 0, 3), (70, 1, 0), (0, 70, 2)])
 def test_sign_test_matches_the_binomial_sum_in_the_far_tail_and_is_symmetric(
     wins: int, losses: int, ties: int
@@ -156,7 +153,6 @@ def _tost_data(centre: float) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.f
     return centre + np.array([0.0, h, -h]), np.zeros(3), 1.0 / se
 
 
-@pytest.mark.xfail(strict=True, reason="#33: p_lower is 1 - cdf and rounds to 0 or to noise")
 def test_tost_gives_the_survival_probability_in_the_far_tail() -> None:
     # The mean is 0 and the margin (-1, 2): the binding side is the lower one, at t = 1 / se.
     a, b, t = _tost_data(0.0)
@@ -165,7 +161,6 @@ def test_tost_gives_the_survival_probability_in_the_far_tail() -> None:
     assert result.p_value == pytest.approx(_t2_survival(t), rel=1e-6, abs=0.0)
 
 
-@pytest.mark.xfail(strict=True, reason="#33: p_lower is 1 - cdf and rounds to 0 or to noise")
 def test_swapping_a_and_b_gives_the_same_tost_p_value_with_a_symmetric_margin() -> None:
     centre = 0.125
     a, b, _ = _tost_data(centre)
@@ -186,7 +181,6 @@ def test_tost_at_the_edge_of_the_decision_uses_a_strict_inequality() -> None:
 # --- group sequential and drift ---------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="#33: nominal_p is tail * (1 - cdf) and rounds to 0")
 @pytest.mark.parametrize("tail", [2.0, 1.0])
 def test_group_sequential_nominal_p_is_the_normal_survival_function(tail: float) -> None:
     design = group_sequential_bounds(20, kind="obrien_fleming", two_sided=tail == 2.0)
@@ -216,7 +210,6 @@ def _ks_exact_p(x_first: list[bool]) -> float:
     return float(Fraction(total - inside[n][m], total))
 
 
-@pytest.mark.xfail(strict=True, reason="#33: the exact KS p-value is 1 - (share inside)")
 @pytest.mark.parametrize("n", [20, 30])
 def test_ks_exact_p_value_of_disjoint_samples_is_two_over_the_binomial_coefficient(n: int) -> None:
     result = ks_test(np.arange(float(n)), np.arange(float(n)) + n)
@@ -261,7 +254,6 @@ def _exact_rejections(
     return rejected
 
 
-@pytest.mark.xfail(strict=True, reason="#34: rejected is adjusted <= alpha, which rounds")
 def test_benjamini_hochberg_rejects_three_ties_on_the_boundary() -> None:
     result = adjust([0.05, 0.05, 0.05], method="bh", alpha=0.05)
     assert result.n_rejected == 3
@@ -281,7 +273,6 @@ def _boundary_families(count: int, seed: int) -> list[tuple[list[float], float]]
     return families
 
 
-@pytest.mark.xfail(strict=True, reason="#34: rejected is adjusted <= alpha, which rounds")
 @pytest.mark.parametrize("method", ["holm", "bh", "storey"])
 def test_rejections_equal_the_exact_rational_procedure_on_the_boundary(method: Method) -> None:
     for p, alpha in _boundary_families(3000, seed=7):

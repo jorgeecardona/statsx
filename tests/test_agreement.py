@@ -173,3 +173,35 @@ def test_bad_input_is_refused(call: object) -> None:
         ValueError, match=r"undefined|same length|numeric|shape|raters|whole|categories"
     ):
         call()  # type: ignore[operator]
+
+
+def test_kappa_with_perfect_agreement_has_a_finite_interval_and_says_how_many_were_dropped() -> (
+    None
+):
+    labels = [0, 1, 0, 1, 1, 0, 0, 1, 0, 1]  # perfect agreement on 2 categories, n = 10
+    with pytest.warns(UserWarning, match="not finite"):
+        result = cohen_kappa(labels, labels, seed=0)
+    assert result.estimate == 1.0
+    assert (result.interval.lower, result.interval.upper) == (1.0, 1.0)
+    assert "replicates were not finite and were dropped" in result.assumption
+    counts = np.array([[5, 0], [0, 5], [5, 0], [0, 5], [5, 0], [0, 5], [5, 0], [0, 5], [5, 0]])
+    with pytest.warns(UserWarning, match="not finite"):
+        fleiss = fleiss_kappa(counts, seed=0)
+    assert (fleiss.interval.lower, fleiss.interval.upper) == (1.0, 1.0)
+    assert "were dropped" in fleiss.assumption
+
+
+def test_kappa_of_two_items_has_no_interval_when_half_of_the_resamples_have_one_category() -> None:
+    with pytest.warns(UserWarning, match="not finite"):
+        result = cohen_kappa([0, 1], [0, 1], seed=0)
+    assert result.estimate == 1.0
+    assert "were dropped" in result.assumption
+
+
+def test_kappa_without_resamples_returns_the_estimate_and_an_undefined_interval() -> None:
+    result = cohen_kappa([0, 1, 1, 0, 1, 0], [0, 1, 0, 0, 1, 0], n_resamples=0)
+    assert result.estimate == pytest.approx(2 / 3)
+    assert np.isnan(result.interval.lower) and np.isnan(result.interval.upper)
+    fleiss = fleiss_kappa(FLEISS, n_resamples=0)
+    assert fleiss.estimate == pytest.approx(0.210, abs=1e-3)
+    assert np.isnan(fleiss.interval.lower) and np.isnan(fleiss.interval.upper)

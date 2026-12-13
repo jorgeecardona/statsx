@@ -27,6 +27,7 @@ References:
 from __future__ import annotations
 
 import math
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from statistics import NormalDist
@@ -96,12 +97,32 @@ _CHUNK = 1 << 22
 
 @dataclass(frozen=True, slots=True)
 class BootstrapResult:
-    """A bootstrap estimate, the resample unit and interval method it used, and the replicates."""
+    """A bootstrap estimate, the resample unit and interval method it used, and the replicates.
+
+    ``replicates`` holds every resample, including the ones whose statistic was not finite;
+    ``n_dropped`` counts those, which the interval leaves out.
+    """
 
     estimate: Estimate
     unit: ResampleUnit
     replicates: npt.NDArray[np.float64] = field(repr=False)
     method: IntervalMethod = "percentile"
+    n_dropped: int = 0
+
+    @property
+    def dropped_note(self) -> str:
+        """Return the words that count the dropped replicates, for an ``assumption``; or ``""``."""
+        return _dropped_note(self.n_dropped, int(self.replicates.size))
+
+
+def _dropped_note(dropped: int, total: int) -> str:
+    """Return the sentence that says how many replicates were not finite, or ``""`` for none."""
+    if dropped == 0:
+        return ""
+    note = f"; {dropped} of {total} replicates were not finite and were dropped"
+    if 2 * (total - dropped) < total:
+        note += " (fewer than half were finite, so the interval is undefined)"
+    return note
 
 
 def _kind(unit: ResampleUnit) -> tuple[str, npt.NDArray[np.int64] | None, int]:
@@ -161,7 +182,8 @@ def bootstrap(  # noqa: PLR0913 (the last five are keyword-only settings)
         statistic: Maps an array of observations (same layout as ``data``) to a number.
         unit: What is resampled: ``IID()``, ``Stratified(labels)``, ``Clustered(labels)``, or
             ``Block(length)``. It is recorded in the result.
-        n_resamples: Number of bootstrap replicates.
+        n_resamples: Number of bootstrap replicates. With 0 there is no interval: it is
+            ``Interval(nan, nan, level)``, and the statistic is evaluated once, on ``data``.
         level: Interval coverage in (0, 1).
         method: ``"percentile"``: the quantiles of the replicates. ``"basic"``: the quantiles
             reflected around the estimate, 2 t - q(1 - a/2) to 2 t - q(a/2). ``"bca"``:
@@ -175,8 +197,15 @@ def bootstrap(  # noqa: PLR0913 (the last five are keyword-only settings)
             passed in chunks of at most 32 MB. Not for ``Clustered``, whose resamples differ
             in length.
 
+    A replicate that is not finite (a kappa of a resample with a single category, a ratio with a
+    zero denominator) is left out of the interval. The call warns with the count, and the count
+    is in ``estimate.assumption`` and ``n_dropped``. When fewer than half of the replicates are
+    finite the interval is ``(nan, nan)``. Dropping them keeps the interval of a statistic that
+    is bounded and often at its bound (kappa at perfect agreement gives ``(1, 1)``) at that
+    bound: it is the limit of the bootstrap, not a measure of the uncertainty.
+
     Raises:
-        ValueError: If ``data`` is empty, labels do not match the data length, the block length
+        ValueError: If ``data`` is empty, ``n_resamples`` is negative, labels do not match the data length, the block length
             is outside [1, n], there are fewer than 2 clusters, ``level`` is not in (0, 1),
             ``method`` is unknown, ``"bca"`` is asked with ``Stratified`` or ``Block``, or
             ``vectorized`` is asked with ``Clustered``.
@@ -192,20 +221,31 @@ def bootstrap(  # noqa: PLR0913 (the last five are keyword-only settings)
         )
     if vectorized and isinstance(unit, Clustered):
         raise ValueError("vectorized needs resamples of one length: not Clustered")
+    if n_resamples < 0:
+        raise ValueError(f"n_resamples must be 0 or more, got {n_resamples}")
     values = np.asarray(data, dtype=np.float64)
     n = values.shape[0] if values.ndim > 0 else 0
-    indices, offsets = resample_indices(n, unit, n_resamples, seed)
-    if vectorized:
-        rows = indices.astype(np.intp).reshape(n_resamples, -1)
-        replicates = _in_chunks(values, rows, statistic)
-        estimate = float(np.asarray(statistic(values[None])).reshape(-1)[0])
-    else:
-        replicates = np.array(
-            [statistic(values[indices[offsets[r] : offsets[r + 1]]]) for r in range(n_resamples)],
-            dtype=np.float64,
+    if n_resamples == 0:
+        replicates = np.empty(0, dtype=np.float64)
+        estimate = float(
+            np.asarray(statistic(values[None] if vectorized else values)).reshape(-1)[0]
         )
-        estimate = float(statistic(values))
-    lower, upper = _interval(
+    else:
+        indices, offsets = resample_indices(n, unit, n_resamples, seed)
+        if vectorized:
+            rows = indices.astype(np.intp).reshape(n_resamples, -1)
+            replicates = _in_chunks(values, rows, statistic)
+            estimate = float(np.asarray(statistic(values[None])).reshape(-1)[0])
+        else:
+            replicates = np.array(
+                [
+                    statistic(values[indices[offsets[r] : offsets[r + 1]]])
+                    for r in range(n_resamples)
+                ],
+                dtype=np.float64,
+            )
+            estimate = float(statistic(values))
+    lower, upper, dropped = _interval(
         replicates,
         estimate,
         level=level,
@@ -215,16 +255,20 @@ def bootstrap(  # noqa: PLR0913 (the last five are keyword-only settings)
         unit=unit,
         vectorized=vectorized,
     )
+    note = _dropped_note(dropped, n_resamples)
+    if note:
+        warnings.warn(f"bootstrap{note}", UserWarning, stacklevel=2)
     return BootstrapResult(
         estimate=Estimate(
             estimate=estimate,
             interval=Interval(lower, upper, level),
             n=n,
-            assumption=f"{unit.describe()}; {method} interval",
+            assumption=f"{unit.describe()}; {method} interval{note}",
         ),
         unit=unit,
         replicates=replicates,
         method=method,
+        n_dropped=dropped,
     )
 
 
@@ -238,7 +282,16 @@ def _interval(  # noqa: PLR0913 (all the inputs of one interval, keyword-only)
     statistic: Statistic,
     unit: ResampleUnit,
     vectorized: bool = False,
-) -> tuple[float, float]:
+) -> tuple[float, float, int]:
+    """Return the interval and how many replicates were left out for not being finite.
+
+    The interval is ``(nan, nan)`` when there are no replicates or fewer than half are finite.
+    """
+    finite = replicates[np.isfinite(replicates)]
+    dropped = int(replicates.size - finite.size)
+    if finite.size == 0 or 2 * finite.size < replicates.size:
+        return math.nan, math.nan, dropped
+    replicates = finite
     tail = (1.0 - level) / 2.0
     match method:
         case "percentile":
@@ -261,7 +314,7 @@ def _interval(  # noqa: PLR0913 (all the inputs of one interval, keyword-only)
                 for z in (normal.inv_cdf(tail), normal.inv_cdf(1.0 - tail))
             ]
             lower, upper = np.quantile(replicates, probs)
-    return float(lower), float(upper)
+    return float(lower), float(upper), dropped
 
 
 def _acceleration(
@@ -284,6 +337,9 @@ def _acceleration(
         jack = _in_chunks(values, np.array(drops, dtype=np.intp).reshape(n, -1), statistic)
     else:
         jack = np.array([statistic(values[keep]) for keep in drops], dtype=np.float64)
+    jack = jack[np.isfinite(jack)]
+    if jack.size < 2:  # noqa: PLR2004 (a spread needs 2 values)
+        return 0.0
     centred = jack.mean() - jack
     denominator = 6.0 * math.pow(float(np.sum(centred**2)), 1.5)
     return 0.0 if denominator == 0.0 else float(np.sum(centred**3) / denominator)

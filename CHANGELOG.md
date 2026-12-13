@@ -7,7 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `adjust`: `rejected` now follows the step procedure on the raw p-values with an exact comparison, so a
+  p-value on `k * alpha / m` is rejected: `[0.05, 0.05, 0.05]` at `alpha=0.05` rejects all three with
+  `bh`. `rejected` changes at boundaries; `adjusted` is unchanged. Holm and Storey follow the same rule,
+  and the docstring says that an empty input and a NaN raise.
+- Tail p-values use the survival function and no longer round to 0: exact `mcnemar` and `sign_test`
+  when one system wins all of `n >= 54` items (the value is `2^(1-n)`), `tost` (9.9e-35 where the value
+  is 1.2e-29), `GroupSequentialDesign.nominal_p`, and the exact Kolmogorov-Smirnov test of `ks_test`.
+  Swapping A and B gives the same p-value.
+- The bootstrap interval leaves out replicates that are not finite, warns with their count and puts the
+  count in `assumption` (new `BootstrapResult.n_dropped`). `cohen_kappa` and `fleiss_kappa` no longer
+  return `(nan, nan)` when a resample has one category; the interval is `(nan, nan)` only when fewer than
+  half of the resamples are finite. `n_resamples=0` returns `Interval(nan, nan, level)`, and a negative
+  number raises.
+
 ### Added
+
+- `EquivalenceTest.p_lower` and `p_upper` give the two one-sided p-values of `tost`; `p_value` is their
+  maximum.
+- `tests/test_exact.py` checks every p-value and rejection against `Fraction` and `math.comb` references on
+  boundary and far-tail inputs, and a test in `tests/test_infra.py` fails on `1.0 - cdf(` in `src`.
 
 - `BradleyTerryFit.rank_interval(system, level)` gives the interval of the rank of one system over the
   item resamples, and `p_first(system)` the share of resamples in which it is the strongest, with a

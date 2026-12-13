@@ -143,9 +143,9 @@ def _t_power_df(  # noqa: PLR0913, PLR0917 (all inputs of one power)
     delta = effect * math.sqrt(n_eff) / sd
     if alternative == "greater":
         critical = _accel.t_ppf(np.array([1.0 - alpha]), df)[0]
-        return 1.0 - _accel.nct_cdf(np.array([critical]), df, delta)[0]
+        return 1.0 - _accel.nct_cdf(np.array([critical]), df, delta)[0]  # power, not a p-value
     critical = _accel.t_ppf(np.array([1.0 - alpha / 2.0]), df)[0]
-    upper = 1.0 - _accel.nct_cdf(np.array([critical]), df, delta)[0]
+    upper = 1.0 - _accel.nct_cdf(np.array([critical]), df, delta)[0]  # power, not a p-value
     lower = _accel.nct_cdf(np.array([-critical]), df, delta)[0]
     return float(upper + lower)
 

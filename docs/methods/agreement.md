@@ -38,6 +38,13 @@ raters in `fleiss_kappa`, at least 2; counts are non-negative whole numbers with
 ratings have the shape (raters, units); weights need numeric labels; a measure that is undefined (one
 category only, fewer than 2 units with 2 ratings) is refused.
 
+Resamples with no value: a resample in which every rating is in one category has no kappa. Those
+resamples are left out of the interval, the call warns with their count, and the count is in
+`assumption`. When fewer than half of the resamples have a value, the interval is `(nan, nan)`. With
+perfect agreement on 2 categories the interval is `(1, 1)`: that is the limit of the bootstrap (every
+resample agrees), not proof that kappa is known exactly. `n_resamples=0` skips the interval and returns
+`(nan, nan)`.
+
 Not checked:
 
 - That the raters did not influence each other.

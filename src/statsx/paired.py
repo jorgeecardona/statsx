@@ -80,11 +80,15 @@ def _binomial_cdf_half(k: int, n: int) -> float:
 
 
 def _two_sided_binomial(k: int, n: int) -> float:
-    """Return the exact two-sided p-value of ``k`` successes in ``n`` fair trials."""
+    """Return the exact two-sided p-value of ``k`` successes in ``n`` fair trials.
+
+    Both tails come from the lower cdf: by symmetry ``P(X >= k) = P(X <= n - k)``. ``1 - cdf``
+    would round to 0 when every trial succeeds and ``n`` is 54 or more (the true p is 2^(1-n)).
+    """
     if n == 0:
         return 1.0
     lower = _binomial_cdf_half(k, n)
-    upper = 1.0 - _binomial_cdf_half(k - 1, n)
+    upper = _binomial_cdf_half(n - k, n)
     return min(1.0, 2.0 * min(lower, upper))
 
 

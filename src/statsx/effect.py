@@ -123,6 +123,7 @@ def effect_size(  # noqa: PLR0913 (all keyword-only choices)
         interval = result.estimate.interval
         assumption = (
             "two independent groups; bootstrap resampling within each group, percentile interval"
+            f"{result.dropped_note}"
         )
     else:
         d = _pooled_d(x1, x2)

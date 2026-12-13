@@ -219,7 +219,7 @@ class PersonFit:
         return int(self.statistic.size)
 
     def flagged(self, alpha: float = 0.05) -> Bools:
-        """Return which people have a p-value below ``alpha``.
+        """Return which people have a p-value below ``alpha`` (strictly: equal is not flagged).
 
         A person with no statistic is not flagged.
 

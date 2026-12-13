@@ -97,12 +97,17 @@ class EquivalenceTest:
     """The result of a TOST equivalence test.
 
     Args:
-        equivalent: True when both one-sided tests reject at ``alpha``.
-        p_value: The larger of the two one-sided p-values.
+        equivalent: True when both one-sided tests reject at ``alpha``, that is when
+            ``p_value < alpha``. A p-value equal to ``alpha`` does not show equivalence.
+        p_value: The larger of the two one-sided p-values: ``max(p_lower, p_upper)``.
         difference: The estimated difference with its ``1 - 2 alpha`` confidence interval.
         margin: The margin that was tested.
         alpha: The level of each one-sided test.
         df: Degrees of freedom of the t distribution.
+        p_lower: The p-value of the one-sided test of the null that the mean difference is at or
+            below ``margin.low``. Small when the difference is clearly above the lower margin.
+        p_upper: The p-value of the one-sided test of the null that the mean difference is at or
+            above ``margin.high``. Small when the difference is clearly below the upper margin.
     """
 
     equivalent: bool
@@ -111,6 +116,8 @@ class EquivalenceTest:
     margin: EquivalenceMargin
     alpha: float
     df: float
+    p_lower: float
+    p_upper: float
 
 
 def _t_cdf(x: float, df: float) -> float:
@@ -167,7 +174,8 @@ def tost(
         )
     if not se > 0.0:
         raise ValueError("the data have no spread: the test is undefined")
-    p_lower = 1.0 - _t_cdf((estimate - m.low) / se, df)
+    # The upper tail by symmetry, P(T > t) = P(T < -t): 1 - cdf rounds to 0 in the far tail.
+    p_lower = _t_cdf(-(estimate - m.low) / se, df)
     p_upper = _t_cdf((estimate - m.high) / se, df)
     half = _t_ppf(1.0 - alpha, df) * se
     interval = Interval(estimate - half, estimate + half, 1.0 - 2.0 * alpha)
@@ -181,4 +189,6 @@ def tost(
         margin=m,
         alpha=alpha,
         df=float(df),
+        p_lower=p_lower,
+        p_upper=p_upper,
     )

@@ -99,3 +99,32 @@ def test_the_same_margin_defines_the_rope_probability_and_the_comparison() -> No
 def test_bad_input_is_refused(build: object) -> None:
     with pytest.raises(ValueError, match=r"margin|alpha|observations|spread|draws"):
         build()  # type: ignore[operator]
+
+
+def test_the_two_one_sided_p_values_are_on_the_result_and_p_value_is_their_maximum() -> None:
+    a, b = _groups(4, shift=0.1, n=40)
+    margin = EquivalenceMargin(-0.4, 0.7)
+    result = tost(a, b, margin)
+    estimate, df = result.difference.estimate, result.df
+    se = (result.difference.interval.upper - result.difference.interval.lower) / (
+        2.0 * _accel.t_ppf(np.array([0.95]), df)[0]
+    )
+    # Null mean <= low: reject for a large (estimate - low) / se. Null mean >= high: for a small one.
+    assert result.p_lower == pytest.approx(
+        1.0 - _accel.t_cdf(np.array([(estimate - margin.low) / se]), df)[0], rel=1e-9
+    )
+    assert result.p_upper == pytest.approx(
+        _accel.t_cdf(np.array([(estimate - margin.high) / se]), df)[0], rel=1e-9
+    )
+    assert result.p_value == max(result.p_lower, result.p_upper)
+    assert result.equivalent == (result.p_lower < result.alpha and result.p_upper < result.alpha)
+
+
+def test_an_estimate_near_one_margin_makes_that_side_the_binding_p_value() -> None:
+    spread = np.linspace(-1.0, 1.0, 30)
+    low = tost(spread - 0.4, np.zeros(30), 0.5, paired=True)
+    assert low.p_value == low.p_lower > low.p_upper  # the estimate is -0.4, close to the margin
+    high = tost(spread + 0.4, np.zeros(30), 0.5, paired=True)
+    assert high.p_value == high.p_upper > high.p_lower
+    assert not low.equivalent
+    assert not high.equivalent

@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import numpy.typing as npt
 import pytest
@@ -175,3 +177,72 @@ def test_vectorized_is_refused_for_clusters() -> None:
         bootstrap(
             np.arange(6.0), lambda s: s.mean(axis=1), Clustered([0, 0, 1, 1, 2, 2]), vectorized=True
         )
+
+
+def _nan_unless_both_ends(sample: npt.NDArray[np.float64]) -> float:
+    """Return the mean, or NaN when the resample misses the first or the last observation."""
+    return float(sample.mean()) if sample.min() == 0.0 and sample.max() == 9.0 else float("nan")
+
+
+def _nan_without_the_first(sample: npt.NDArray[np.float64]) -> float:
+    return float(sample.mean()) if sample.min() == 0.0 else float("nan")
+
+
+@pytest.mark.parametrize("method", ["percentile", "basic", "bca"])
+def test_non_finite_replicates_are_dropped_counted_and_warned_about(method: IntervalMethod) -> None:
+    data = np.arange(10.0)
+    with pytest.warns(UserWarning, match=r"\d+ of 2000 replicates were not finite"):
+        result = bootstrap(data, _nan_without_the_first, IID(), method=method, seed=3)
+    dropped = int(np.count_nonzero(~np.isfinite(result.replicates)))
+    assert 0 < dropped == result.n_dropped
+    assert f"{dropped} of 2000 replicates were not finite and were dropped" in (
+        result.estimate.assumption
+    )
+    assert result.dropped_note in result.estimate.assumption
+    lower, upper = result.estimate.interval.lower, result.estimate.interval.upper
+    assert np.isfinite(lower) and np.isfinite(upper) and lower < upper
+
+
+def test_the_interval_is_undefined_when_fewer_than_half_of_the_replicates_are_finite() -> None:
+    with pytest.warns(UserWarning, match="fewer than half"):
+        result = bootstrap(np.arange(10.0), _nan_unless_both_ends, IID(), seed=3)
+    assert np.isnan(result.estimate.interval.lower)
+    assert np.isnan(result.estimate.interval.upper)
+    assert result.estimate.interval.level == 0.95
+    assert "fewer than half were finite" in result.estimate.assumption
+
+
+def test_a_bootstrap_with_every_replicate_finite_does_not_warn() -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = bootstrap(np.arange(10.0), np.mean, IID(), n_resamples=200, seed=3)
+    assert result.n_dropped == 0
+    assert result.dropped_note == ""
+    assert "dropped" not in result.estimate.assumption
+
+
+def _row_means(stack: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    return np.asarray(stack.mean(axis=1), dtype=np.float64)
+
+
+def _mean(sample: npt.NDArray[np.float64]) -> float:
+    return float(sample.mean())
+
+
+@pytest.mark.parametrize("vectorized", [False, True])
+def test_no_resamples_give_the_estimate_and_an_undefined_interval(vectorized: bool) -> None:  # noqa: FBT001
+    data = np.arange(10.0)
+    statistic = _row_means if vectorized else _mean
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = bootstrap(data, statistic, IID(), n_resamples=0, vectorized=vectorized)
+    assert result.estimate.estimate == 4.5
+    assert np.isnan(result.estimate.interval.lower)
+    assert np.isnan(result.estimate.interval.upper)
+    assert result.estimate.interval.level == 0.95
+    assert result.replicates.size == 0
+
+
+def test_a_negative_number_of_resamples_is_refused() -> None:
+    with pytest.raises(ValueError, match="n_resamples"):
+        bootstrap(np.arange(5.0), np.mean, IID(), n_resamples=-1)

@@ -184,7 +184,7 @@ def group_sequential_bounds(
         two_sided=two_sided,
         times=tuple(float(v) for v in t),
         z_bounds=tuple(float(v) for v in z),
-        nominal_p=tuple(tail * (1.0 - _NORMAL.cdf(float(v))) for v in z),
+        nominal_p=tuple(tail * _NORMAL.cdf(-float(v)) for v in z),
         alpha_spent=tuple(
             float(v) for v in _crossing_probabilities(bounds, t, two_sided=two_sided)
         ),
