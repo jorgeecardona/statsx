@@ -130,7 +130,6 @@ from __future__ import annotations
 import math
 import warnings
 from dataclasses import dataclass, field, replace
-from statistics import NormalDist
 from typing import Literal, get_args
 
 import numpy as np
@@ -469,9 +468,17 @@ def _all_extreme(items: GradedItems, positions: Ints) -> Bools:
 
 
 def _lower_tail(statistic: Floats) -> Floats:
-    """Return the standard normal probability below each statistic; NaN stays NaN."""
-    normal = NormalDist()
-    return np.array([np.nan if math.isnan(z) else normal.cdf(z) for z in statistic.tolist()])
+    """Return the standard normal probability below each statistic; NaN stays NaN.
+
+    It uses ``erfc``: ``NormalDist.cdf`` is built on ``erf`` before Python 3.14 and rounds a far
+    lower tail to 0.
+    """
+    return np.array(
+        [
+            np.nan if math.isnan(z) else 0.5 * math.erfc(-z / math.sqrt(2.0))
+            for z in statistic.tolist()
+        ]
+    )
 
 
 def _given_levels(

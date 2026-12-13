@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tail p-values use the survival function and no longer round to 0: exact `mcnemar` and `sign_test`
   when one system wins all of `n >= 54` items (the value is `2^(1-n)`), `tost` (9.9e-35 where the value
   is 1.2e-29), `GroupSequentialDesign.nominal_p`, and the exact Kolmogorov-Smirnov test of `ks_test`.
-  Swapping A and B gives the same p-value.
+  Swapping A and B gives the same p-value. The person-fit p-values and `nominal_p` use `erfc`, so the
+  far tail also holds on Python 3.12 and 3.13, where `NormalDist.cdf` rounds it to 0.
 - The bootstrap interval leaves out replicates that are not finite, warns with their count and puts the
   count in `assumption` (new `BootstrapResult.n_dropped`). `cohen_kappa` and `fleiss_kappa` no longer
   return `(nan, nan)` when a resample has one category; the interval is `(nan, nan)` only when fewer than

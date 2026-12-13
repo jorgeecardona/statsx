@@ -74,6 +74,14 @@ class GroupSequentialDesign:
     alpha_spent: tuple[float, ...]
 
 
+def _normal_sf(z: float) -> float:
+    """Return P(Z > z) from ``erfc``, which keeps its digits in the far tail.
+
+    ``NormalDist.cdf`` is built on ``erf`` before Python 3.14 and rounds to 0 below about -8.
+    """
+    return 0.5 * math.erfc(z / math.sqrt(2.0))
+
+
 def _crossing_probabilities(
     bounds: npt.NDArray[np.float64], times: npt.NDArray[np.float64], *, two_sided: bool
 ) -> npt.NDArray[np.float64]:
@@ -184,7 +192,7 @@ def group_sequential_bounds(
         two_sided=two_sided,
         times=tuple(float(v) for v in t),
         z_bounds=tuple(float(v) for v in z),
-        nominal_p=tuple(tail * _NORMAL.cdf(-float(v)) for v in z),
+        nominal_p=tuple(tail * _normal_sf(float(v)) for v in z),
         alpha_spent=tuple(
             float(v) for v in _crossing_probabilities(bounds, t, two_sided=two_sided)
         ),
