@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `norm_cdf`, `norm_sf` and `norm_ppf` in `statsx.special` give the standard normal cdf, survival function and
+  quantile on arrays. They use `erfc`, so a tail keeps its digits; the relative error is at most 1e-12 for
+  `norm_cdf` and `norm_sf`, and about 1e-15 for `norm_ppf`, measured against mpmath.
 - `pearson` and `spearman` return a `CorrelationEstimate`, an `Estimate` with `p_value`: the two-sided
   p-value of the t test of a zero correlation on `n - 2` degrees of freedom (for Spearman, the t
   approximation of `scipy.stats.spearmanr`, not the exact permutation test). `LineFit` has the standard

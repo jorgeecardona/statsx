@@ -132,5 +132,11 @@ needs:
     - kind: secondary
       who: user replacing hand-rolled statistics with statsx 0.1.106
       date: '2026-12-13'
+    proofs:
+    - "test:tests/test_special.py::test_norm_cdf_and_sf_match_mpmath"
+    - "test:tests/test_special.py::test_norm_ppf_matches_mpmath"
+    - "test:tests/test_special.py::test_the_normal_tails_keep_their_digits_where_one_minus_the_cdf_has_none"
+    - "test:tests/test_special.py::test_the_normal_functions_are_symmetric_and_the_quantile_inverts_the_cdf"
+    - "test:tests/test_special.py::test_the_normal_functions_keep_the_shape_and_nan_and_refuse_bad_probabilities"
     draft: true
     draft_added: '2026-12-13'

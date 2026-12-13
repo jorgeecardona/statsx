@@ -807,7 +807,7 @@ wheels = [
 
 [[package]]
 name = "statsx"
-version = "0.1.110"
+version = "0.1.111"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },

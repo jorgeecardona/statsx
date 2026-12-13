@@ -92,6 +92,36 @@ GARWOOD = [
     (3, 0.99, 0.3378633887277334, 10.977477495329765),
 ]  # (count, level, lower, upper)
 
+NORM_CDF = [
+    (-37.0, 5.725571222524577e-300, 1.0),
+    (-20.0, 2.7536241186062337e-89, 1.0),
+    (-10.0, 7.619853024160525e-24, 1.0),
+    (-8.5, 9.479534822203318e-18, 1.0),
+    (-3.2, 0.0006871379379158481, 0.9993128620620841),
+    (-1.5, 0.06680720126885807, 0.9331927987311419),
+    (-0.3, 0.3820885778110474, 0.6179114221889527),
+    (0.0, 0.5, 0.5),
+    (0.7, 0.758036347776927, 0.24196365222307303),
+    (2.0, 0.9772498680518208, 0.02275013194817921),
+    (6.0, 0.9999999990134123, 9.86587645037698e-10),
+    (12.0, 1.0, 1.776482112077679e-33),
+    (30.0, 1.0, 4.906713927148187e-198),
+]  # (x, cdf, sf)
+NORM_PPF = [
+    (1e-300, -37.0470962993612),
+    (1e-100, -21.273453560965326),
+    (1e-20, -9.262340089798407),
+    (1e-10, -6.361340902404057),
+    (1e-05, -4.264890793922825),
+    (0.025, -1.9599639845400543),
+    (0.3, -0.5244005127080408),
+    (0.5, 0.0),
+    (0.7, 0.5244005127080407),
+    (0.975, 1.9599639845400538),
+    (0.9999999999, 6.361340889697422),
+    (0.999999999999999, 7.941444487415978),
+]  # (p, quantile)
+
 
 def _close(got: float, want: float) -> None:
     assert got == pytest.approx(want, rel=special.RELATIVE_ERROR, abs=0.0), (got, want)
@@ -216,3 +246,56 @@ def test_a_shape_that_is_not_positive_or_a_probability_outside_0_1_is_refused(
 ) -> None:
     with pytest.raises(ValueError, match=r"."):
         call()  # type: ignore[operator]
+
+
+@pytest.mark.parametrize(("x", "cdf", "sf"), NORM_CDF)
+def test_norm_cdf_and_sf_match_mpmath(x: float, cdf: float, sf: float) -> None:
+    assert float(special.norm_cdf(x)) == pytest.approx(
+        cdf, rel=special.NORMAL_RELATIVE_ERROR, abs=0.0
+    )
+    assert float(special.norm_sf(x)) == pytest.approx(
+        sf, rel=special.NORMAL_RELATIVE_ERROR, abs=0.0
+    )
+
+
+@pytest.mark.parametrize(("p", "quantile"), NORM_PPF)
+def test_norm_ppf_matches_mpmath(p: float, quantile: float) -> None:
+    got = float(special.norm_ppf(p))
+    if quantile == 0.0:
+        assert got == 0.0
+    else:
+        assert got == pytest.approx(quantile, rel=1e-14, abs=0.0)
+
+
+def test_the_normal_tails_keep_their_digits_where_one_minus_the_cdf_has_none() -> None:
+    assert float(special.norm_sf(12.0)) == pytest.approx(1.776482112077679e-33, rel=1e-12)
+    assert 1.0 - float(special.norm_cdf(12.0)) == 0.0
+    assert float(special.norm_sf(37.5)) > 0.0  # the smallest normal float is 2.2e-308
+    assert float(special.norm_cdf(-37.0)) == pytest.approx(5.725571222524577e-300, rel=1e-12)
+    # NormalDist.cdf is built on erf before Python 3.14 and gives 0 here.
+    assert float(special.norm_cdf(-10.0)) > 0.0
+
+
+def test_the_normal_functions_are_symmetric_and_the_quantile_inverts_the_cdf() -> None:
+    x = np.linspace(-9.0, 9.0, 37)
+    np.testing.assert_allclose(special.norm_cdf(-x), special.norm_sf(x), rtol=0, atol=0)
+    p = np.array([1e-12, 1e-6, 0.01, 0.3, 0.5, 0.9, 0.999])
+    np.testing.assert_allclose(special.norm_cdf(special.norm_ppf(p)), p, rtol=1e-12)
+    low = x[
+        x <= 0.0
+    ]  # the cdf of a large x is 1 to the last digit, and the quantile cannot undo it
+    np.testing.assert_allclose(special.norm_ppf(special.norm_cdf(low)), low, rtol=1e-12, atol=1e-14)
+    middle = p[2:]  # 1 - p drops the digits of a p near 0
+    np.testing.assert_allclose(special.norm_ppf(middle), -special.norm_ppf(1.0 - middle), atol=1e-9)
+
+
+def test_the_normal_functions_keep_the_shape_and_nan_and_refuse_bad_probabilities() -> None:
+    x = np.array([[-1.0, 0.0], [1.0, np.nan]])
+    for out in (special.norm_cdf(x), special.norm_sf(x), special.norm_ppf(np.abs(x) / 2.0)):
+        assert out.shape == (2, 2)
+        assert np.isnan(out[1, 1])
+    assert special.norm_cdf(np.array([-np.inf, np.inf])).tolist() == [0.0, 1.0]
+    assert special.norm_ppf(np.array([0.0, 1.0])).tolist() == [-math.inf, math.inf]
+    for bad in (-0.1, 1.1):
+        with pytest.raises(ValueError, match="probabilities"):
+            special.norm_ppf(bad)
