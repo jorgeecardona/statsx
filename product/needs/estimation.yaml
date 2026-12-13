@@ -116,6 +116,12 @@ needs:
     - kind: secondary
       who: user replacing hand-rolled statistics with statsx 0.1.106
       date: '2026-12-13'
+    proofs:
+    - "test:tests/test_linear_correlation.py::test_the_p_values_and_the_slope_standard_error_match_scipy_stats"
+    - "test:tests/test_linear_correlation.py::test_with_four_items_the_two_sided_p_value_of_r_is_one_minus_the_size_of_r"
+    - "test:tests/test_linear_correlation.py::test_the_slope_standard_error_is_the_half_width_over_the_t_quantile"
+    - "test:tests/test_linear_correlation.py::test_a_perfect_or_a_flat_relation_has_the_extreme_p_values"
+    - "test:tests/test_linear_correlation.py::test_the_spearman_p_value_is_the_t_approximation_and_differs_from_the_exact_one_for_small_n"
     draft: true
     draft_added: '2026-12-13'
   - id: ES-10

@@ -8,12 +8,20 @@ The items are the unit. Use 20 items or more.
 
 | You want | Function | Interval |
 |---|---|---|
-| Linear association | `pearson(x, y)` | Fisher z |
-| Monotone association, robust to outliers | `spearman(x, y)` | Fisher z with the Bonett and Wright variance, or a bootstrap over items |
+| Linear association | `pearson(x, y)` | Fisher z, and the p-value of a zero correlation |
+| Monotone association, robust to outliers | `spearman(x, y)` | Fisher z with the Bonett and Wright variance, or a bootstrap over items; p-value by the t approximation |
 | How often the two measures point the same way | `sign_agreement(x, y)` | Wilson |
-| The line of `y` on `x` | `fit_line(x, y)` | Student t on `n - 2` degrees of freedom |
+| The line of `y` on `x` | `fit_line(x, y)` | Student t on `n - 2` degrees of freedom; standard error and p-value of the slope |
 
 ## Formulas
+
+The p-value of `pearson` and of `spearman` is two-sided, from the t test of a zero correlation on
+\(n - 2\) degrees of freedom, with \(t = r\sqrt{(n-2)/(1-r^2)}\). It is the p-value of
+`scipy.stats.pearsonr` and `scipy.stats.spearmanr`. For Spearman it is an approximation. It is not the
+exact permutation p-value, and the two differ for small \(n\): on the 9 pairs of the example below the
+exact p-value is 0.0968 and the t approximation is 0.0876. Do not rely on it below about 10 items.
+`fit_line` reports the p-value of the slope from the same kind of test, \(t = b / \mathrm{se}(b)\), which
+equals the p-value of Pearson's \(r\) of the same data.
 
 Pearson's \(r\) has the interval \(\tanh\!\big(\operatorname{atanh} r \pm z_{1-\alpha/2} / \sqrt{n-3}\big)\).
 
@@ -33,7 +41,7 @@ metrics. It is not corrected for chance: for a chance-corrected agreement of lab
 [Agreement between raters](agreement.md).
 
 `fit_line` returns the slope and the intercept, each with a t interval, and \(R^2\), the residual
-standard deviation and the degrees of freedom. The standard errors are
+standard deviation, the degrees of freedom, and the standard error and p-value of the slope. The standard errors are
 \(s/\sqrt{S_{xx}}\) for the slope and \(s\sqrt{1/n + \bar x^2/S_{xx}}\) for the intercept.
 
 ## Example
@@ -47,19 +55,19 @@ x = [44.4, 45.9, 41.9, 53.3, 44.7, 44.1, 50.7, 45.2, 60.1]
 y = [2.6, 3.1, 2.5, 5.0, 3.6, 4.0, 5.2, 2.8, 3.8]
 
 r = pearson(x, y)
-print(f"Pearson {r.estimate:.3f} ({r.interval.lower:.3f}, {r.interval.upper:.3f})")
+print(f"Pearson {r.estimate:.3f} ({r.interval.lower:.3f}, {r.interval.upper:.3f}), p = {r.p_value:.3f}")
 rho = spearman(x, y)
-print(f"Spearman {rho.estimate:.3f} ({rho.interval.lower:.3f}, {rho.interval.upper:.3f})")
+print(f"Spearman {rho.estimate:.3f} ({rho.interval.lower:.3f}, {rho.interval.upper:.3f}), p = {rho.p_value:.3f}")
 line = fit_line(x, y)
-print(f"slope {line.slope.estimate:.3f} ({line.slope.interval.lower:.3f}, {line.slope.interval.upper:.3f})")
+print(f"slope {line.slope.estimate:.3f} ({line.slope.interval.lower:.3f}, {line.slope.interval.upper:.3f}), se {line.slope_se:.3f}, p = {line.slope_p_value:.3f}")
 same = sign_agreement([v - 46 for v in x], [v - 3.5 for v in y])
 print(f"same sign {same.estimate:.2f} ({same.interval.lower:.2f}, {same.interval.upper:.2f})")
 ```
 
 ```text
-Pearson 0.571 (-0.150, 0.896)
-Spearman 0.600 (-0.174, 0.916)
-slope 0.097 (-0.028, 0.222)
+Pearson 0.571 (-0.150, 0.896), p = 0.108
+Spearman 0.600 (-0.174, 0.916), p = 0.088
+slope 0.097 (-0.028, 0.222), se 0.053, p = 0.108
 same sign 0.78 (0.45, 0.94)
 ```
 
@@ -95,6 +103,10 @@ Not checked:
 - The variance of \(\operatorname{atanh}\rho\) over 3000 simulated samples is within 7% of
   \((1 + \rho^2/2)/(n-3)\). The 95% interval covers the true value in 95% of 2000 samples (n = 30).
 - `sign_agreement` is the Wilson interval of the count of matching signs.
+- The p-values of `pearson` and `spearman`, and the p-value and the standard error of the slope, match
+  `scipy.stats.pearsonr`, `spearmanr` and `linregress` on four data sets, to a relative 1e-9, down to
+  p = 3e-29. With 4 items the p-value of \(r\) is exactly \(1 - |r|\). The Spearman approximation is
+  compared with the exact permutation p-value for 7 items.
 - The slope and the intercept equal the exact `Fraction` solution, use the Student t quantile on `n - 2`
   degrees of freedom, and cover the truth in 95% of 2000 samples.
 

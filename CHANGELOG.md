@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pearson` and `spearman` return a `CorrelationEstimate`, an `Estimate` with `p_value`: the two-sided
+  p-value of the t test of a zero correlation on `n - 2` degrees of freedom (for Spearman, the t
+  approximation of `scipy.stats.spearmanr`, not the exact permutation test). `LineFit` has the standard
+  error of the slope, `slope_se`, and its p-value, `slope_p_value`. All match `scipy.stats`.
 - `pearson`, `spearman`, `sign_agreement` and `fit_line` in `statsx.correlation`. Pearson has a Fisher z
   interval. Spearman uses midranks, and its default interval is the Fisher interval with the variance
   `(1 + rho^2 / 2) / (n - 3)` of Bonett and Wright (2000), checked by simulation; `interval="bootstrap"`

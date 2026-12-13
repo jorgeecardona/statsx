@@ -5,6 +5,7 @@ References: the example of ``?cor.test`` in R (Pearson r = 0.5711816, 95% interv
 for the standard error of Spearman's rho (Bonett and Wright 2000) and for coverage.
 """
 
+import itertools
 import math
 from fractions import Fraction
 from statistics import NormalDist
@@ -12,9 +13,17 @@ from statistics import NormalDist
 import numpy as np
 import pytest
 
-from statsx.correlation import LineFit, fit_line, pearson, sign_agreement, spearman
+from statsx.correlation import (
+    CorrelationEstimate,
+    LineFit,
+    fit_line,
+    pearson,
+    sign_agreement,
+    spearman,
+)
 from statsx.errors import UnfittableInput
 from statsx.proportion import proportion_interval
+from statsx.special import t_ppf, t_sf
 
 # The example of ?cor.test in R.
 X = [44.4, 45.9, 41.9, 53.3, 44.7, 44.1, 50.7, 45.2, 60.1]
@@ -204,3 +213,253 @@ def test_a_line_through_the_r_example_has_the_known_slope() -> None:
         float(np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean()) ** 2)), rel=1e-13
     )
     assert line.r_squared == pytest.approx(pearson(X, Y).estimate ** 2, rel=1e-12)
+
+
+# --- p-values and the standard error of the slope, against scipy.stats (ES-9) -----------------
+# Reference values from scipy.stats 1.x: pearsonr, spearmanr (t approximation) and linregress.
+# The tuples are (r, p), (rho, p) and (slope, intercept, r, p, stderr, intercept_stderr).
+R_X = [44.4, 45.9, 41.9, 53.3, 44.7, 44.1, 50.7, 45.2, 60.1]
+R_Y = [2.6, 3.1, 2.5, 5.0, 3.6, 4.0, 5.2, 2.8, 3.8]
+R_PEARSON = (0.5711815575638287, 0.108173054349494)
+R_SPEARMAN = (0.6, 0.08762282904140249)
+R_LINE = (
+    0.09718095394872218,
+    -1.0241071649039073,
+    0.5711815575638288,
+    0.10817305434949366,
+    0.05278467785031282,
+    2.5401998199519795,
+)
+MID_X = [
+    14.08,
+    4.89,
+    10.84,
+    8.86,
+    9.09,
+    9.57,
+    5.96,
+    9.54,
+    8.27,
+    16.65,
+    10.45,
+    9.29,
+    9.44,
+    8.66,
+    7.89,
+    9.22,
+    10.96,
+    9.52,
+    11.92,
+    9.6,
+    10.05,
+    13.09,
+    11.09,
+    8.99,
+    9.63,
+]
+MID_Y = [
+    7.94,
+    6.36,
+    5.43,
+    4.68,
+    6.64,
+    4.0,
+    3.45,
+    6.64,
+    5.68,
+    8.3,
+    6.69,
+    0.97,
+    6.81,
+    3.52,
+    2.15,
+    5.6,
+    6.93,
+    4.64,
+    4.65,
+    5.38,
+    5.44,
+    8.84,
+    7.06,
+    5.39,
+    7.02,
+]
+MID_PEARSON = (0.5410061699682306, 0.0052296260896846)
+MID_SPEARMAN = (0.5935756986123417, 0.001760625794430928)
+MID_LINE = (
+    0.42375089142117156,
+    1.4124186731475596,
+    0.5410061699682306,
+    0.005229626089684585,
+    0.13735678000865217,
+    1.3968031600763406,
+)
+TIES_X = [1.0, 2.0, 2.0, 3.0, 5.0, 5.0, 5.0, 8.0, 9.0, 11.0, 11.0, 14.0]
+TIES_Y = [2.0, 1.0, 4.0, 4.0, 3.0, 7.0, 6.0, 9.0, 8.0, 12.0, 10.0, 9.0]
+TIES_PEARSON = (0.8787705135915265, 0.0001676723497018821)
+TIES_SPEARMAN = (0.8954125905097944, 8.24899697814922e-05)
+TIES_LINE = (
+    0.7243150684931505,
+    1.662671232876714,
+    0.8787705135915262,
+    0.00016767234970188334,
+    0.12439217013539351,
+    0.9336320878657652,
+)
+STRONG_X = [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0,
+    21.0,
+    22.0,
+    23.0,
+    24.0,
+    25.0,
+    26.0,
+    27.0,
+    28.0,
+    29.0,
+    30.0,
+]
+STRONG_Y = [
+    0.479,
+    1.86,
+    4.331,
+    4.527,
+    3.687,
+    5.996,
+    6.501,
+    8.119,
+    7.713,
+    10.193,
+    11.188,
+    13.261,
+    13.253,
+    14.408,
+    13.806,
+    17.802,
+    15.467,
+    18.881,
+    18.736,
+    19.295,
+    20.475,
+    21.462,
+    23.304,
+    23.912,
+    26.186,
+    24.536,
+    26.998,
+    27.286,
+    29.621,
+    28.306,
+]
+STRONG_PEARSON = (0.9946901160527614, 3.358057310908085e-29)
+STRONG_SPEARMAN = (0.9955506117908787, 2.840363672665106e-30)
+STRONG_LINE = (
+    0.985735038932147,
+    0.1074068965517192,
+    0.9946901160527615,
+    3.3580573109080914e-29,
+    0.019274077838497352,
+    0.3421714323522017,
+)
+
+DATASETS = {
+    "R": (R_X, R_Y, R_PEARSON, R_SPEARMAN, R_LINE),
+    "MID": (MID_X, MID_Y, MID_PEARSON, MID_SPEARMAN, MID_LINE),
+    "TIES": (TIES_X, TIES_Y, TIES_PEARSON, TIES_SPEARMAN, TIES_LINE),
+    "STRONG": (STRONG_X, STRONG_Y, STRONG_PEARSON, STRONG_SPEARMAN, STRONG_LINE),
+}
+
+
+@pytest.mark.parametrize("name", sorted(DATASETS))
+def test_the_p_values_and_the_slope_standard_error_match_scipy_stats(name: str) -> None:
+    x, y, pearson_ref, spearman_ref, line_ref = DATASETS[name]
+    r = pearson(x, y)
+    assert isinstance(r, CorrelationEstimate)
+    assert r.estimate == pytest.approx(pearson_ref[0], rel=1e-12)
+    assert r.p_value == pytest.approx(pearson_ref[1], rel=1e-9, abs=0.0)
+    rho = spearman(x, y)
+    assert rho.estimate == pytest.approx(spearman_ref[0], rel=1e-12)
+    assert rho.p_value == pytest.approx(spearman_ref[1], rel=1e-9, abs=0.0)
+    line = fit_line(x, y)
+    slope, intercept, _, slope_p, slope_se, _ = line_ref
+    assert line.slope.estimate == pytest.approx(slope, rel=1e-12)
+    assert line.intercept.estimate == pytest.approx(intercept, rel=1e-12)
+    assert line.slope_p_value == pytest.approx(slope_p, rel=1e-9, abs=0.0)
+    assert line.slope_se == pytest.approx(slope_se, rel=1e-11)
+    # The test of the slope is the test of the correlation.
+    assert line.slope_p_value == pytest.approx(r.p_value, rel=1e-9, abs=0.0)
+
+
+def test_with_four_items_the_two_sided_p_value_of_r_is_one_minus_the_size_of_r() -> None:
+    # With 2 degrees of freedom the t tail is closed form, and the p-value of r reduces to 1 - |r|.
+    for x, y in (
+        ([1.0, 2.0, 3.0, 4.0], [1.2, 2.9, 2.7, 5.1]),
+        ([5.0, 1.0, 4.0, 2.0], [0.3, 2.2, 1.1, 1.0]),
+    ):
+        r = pearson(x, y)
+        assert r.p_value == pytest.approx(1.0 - abs(r.estimate), rel=1e-12)
+
+
+def test_the_slope_standard_error_is_the_half_width_over_the_t_quantile() -> None:
+    line = fit_line(MID_X, MID_Y, level=0.9)
+    quantile = float(t_ppf(0.95, 23.0)[()])
+    half = (line.slope.interval.upper - line.slope.interval.lower) / 2.0
+    assert half == pytest.approx(quantile * line.slope_se, rel=1e-12)
+
+
+def test_a_perfect_or_a_flat_relation_has_the_extreme_p_values() -> None:
+    perfect = pearson([1.0, 2.0, 3.0, 4.0, 5.0], [2.0, 4.0, 6.0, 8.0, 10.0])
+    assert perfect.p_value == 0.0
+    assert fit_line([1.0, 2.0, 3.0, 4.0], [3.0, 5.0, 7.0, 9.0]).slope_p_value == 0.0
+    flat = fit_line([1.0, 2.0, 3.0, 4.0], [5.0, 5.0, 5.0, 5.0])
+    assert (flat.slope.estimate, flat.slope_se, flat.slope_p_value) == (0.0, 0.0, 1.0)
+
+
+def _exact_spearman_p(x: list[float], y: list[float]) -> float:
+    """Return the exact two-sided permutation p-value of Spearman's rho, no ties, n small."""
+    n = len(x)
+    ranks_x = [sorted(x).index(v) + 1 for v in x]
+    ranks_y = [sorted(y).index(v) + 1 for v in y]
+    observed = sum((a - b) ** 2 for a, b in zip(ranks_x, ranks_y, strict=True))
+    center = n * (n * n - 1) / 6.0
+    as_extreme = total = 0
+    for permutation in itertools.permutations(ranks_y):
+        total += 1
+        statistic = sum((a - b) ** 2 for a, b in zip(ranks_x, permutation, strict=True))
+        as_extreme += abs(statistic - center) >= abs(observed - center) - 1e-9
+    return as_extreme / total
+
+
+def test_the_spearman_p_value_is_the_t_approximation_and_differs_from_the_exact_one_for_small_n() -> (
+    None
+):
+    x = [1.2, 3.4, 2.2, 5.1, 4.4, 6.0, 7.3]
+    y = [2.0, 1.1, 3.9, 3.0, 6.2, 5.5, 7.0]
+    approximate = spearman(x, y).p_value
+    exact = _exact_spearman_p(x, y)
+    rho = spearman(x, y).estimate
+    t = rho * math.sqrt(5.0 / (1.0 - rho * rho))
+    assert approximate == pytest.approx(2.0 * float(t_sf(t, 5.0)[()]), rel=1e-12)
+    assert abs(approximate - exact) < 0.04
+    assert approximate != pytest.approx(exact, rel=1e-3)
+    # The documented case: 9 pairs, rho = 0.6, the exact p-value of R's cor.test is 0.0968.
+    assert spearman(X, Y).p_value == pytest.approx(0.0876, abs=5e-5)
