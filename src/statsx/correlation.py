@@ -9,8 +9,9 @@ Two real-valued measures of the same items (the n items are the unit; n of 20 or
   Bonett and Wright (2000): the variance of ``atanh(rho)`` is ``(1 + rho^2 / 2) / (n - 3)``,
   not ``1 / (n - 3)``. ``interval="bootstrap"`` resamples items instead.
 - ``sign_agreement(x, y)``: the share of items where ``x`` and ``y`` have the same sign (0 is
-  its own sign), with a Wilson interval.
-- ``ols_line(x, y)``: the least squares line of ``y`` on ``x``, with the slope and the
+  its own sign), with a Wilson interval. It is not corrected for chance; for labels see
+  ``statsx.agreement``.
+- ``fit_line(x, y)``: the least squares line of ``y`` on ``x``, with the slope and the
   intercept as ``Estimate`` objects whose intervals use Student's t with ``n - 2`` degrees of
   freedom. It assumes a linear mean, constant error variance and about normal errors.
 
@@ -1062,6 +1063,10 @@ def sign_agreement(x: npt.ArrayLike, y: npt.ArrayLike, *, level: float = 0.95) -
     ``x = 0`` and ``y > 0`` does not. Use it on measures that are centred on a meaningful zero,
     such as differences of two systems on two metrics.
 
+    The share is not corrected for chance: two independent measures with mostly positive values
+    agree in sign most of the time. For a chance-corrected agreement of labels see
+    ``statsx.agreement`` (Cohen's and Fleiss' kappa, Krippendorff's alpha).
+
     Args:
         x: One measure per item.
         y: The other measure of the same items.
@@ -1087,7 +1092,7 @@ def sign_agreement(x: npt.ArrayLike, y: npt.ArrayLike, *, level: float = 0.95) -
 
 
 @dataclass(frozen=True, slots=True)
-class OlsLine:
+class LineFit:
     """The least squares line ``y = intercept + slope * x``.
 
     Args:
@@ -1113,7 +1118,7 @@ class OlsLine:
         )
 
 
-def ols_line(x: npt.ArrayLike, y: npt.ArrayLike, *, level: float = 0.95) -> OlsLine:
+def fit_line(x: npt.ArrayLike, y: npt.ArrayLike, *, level: float = 0.95) -> LineFit:
     """Return the ordinary least squares line of ``y`` on ``x`` with intervals.
 
     The intervals are ``estimate +- t * se`` with Student's t on ``n - 2`` degrees of freedom,
@@ -1150,7 +1155,7 @@ def ols_line(x: npt.ArrayLike, y: npt.ArrayLike, *, level: float = 0.95) -> OlsL
         "items are independent; the mean of y is linear in x with constant error variance and "
         "about normal errors; ordinary least squares with Student t intervals"
     )
-    return OlsLine(
+    return LineFit(
         slope=Estimate(
             slope,
             Interval(slope - quantile * se_slope, slope + quantile * se_slope, level),

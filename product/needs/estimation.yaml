@@ -107,3 +107,24 @@ needs:
     - "test:tests/test_special.py::test_the_garwood_interval_matches_mpmath"
     draft: true
     draft_added: '2026-12-13'
+  - id: ES-9
+    text: When the caller correlates two real-valued measures, they get the p-value
+      of Pearson's r and of Spearman's rho, and for the least squares line the p-value
+      and the standard error of the slope, so that one call replaces scipy.stats.pearsonr,
+      spearmanr and linregress.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.106
+      date: '2026-12-13'
+    draft: true
+    draft_added: '2026-12-13'
+  - id: ES-10
+    text: When the caller needs the cdf, survival function or quantile of the normal
+      distribution, they can import it from statsx.special with a stated accuracy, without
+      calling scipy.special.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.106
+      date: '2026-12-13'
+    draft: true
+    draft_added: '2026-12-13'

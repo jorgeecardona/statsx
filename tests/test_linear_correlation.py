@@ -12,7 +12,7 @@ from statistics import NormalDist
 import numpy as np
 import pytest
 
-from statsx.correlation import OlsLine, ols_line, pearson, sign_agreement, spearman
+from statsx.correlation import LineFit, fit_line, pearson, sign_agreement, spearman
 from statsx.errors import UnfittableInput
 from statsx.proportion import proportion_interval
 
@@ -142,9 +142,9 @@ def test_sign_agreement_counts_the_matching_signs_and_uses_the_wilson_interval()
         lambda: pearson(X, Y, level=1.0),
         lambda: spearman(X, Y, interval="exact"),  # pyright: ignore[reportArgumentType]
         lambda: sign_agreement([], []),
-        lambda: ols_line([1.0, 2.0], [1.0, 2.0]),
-        lambda: ols_line([1.0, 1.0, 1.0], [1.0, 2.0, 3.0]),
-        lambda: ols_line(X, Y, level=0.0),
+        lambda: fit_line([1.0, 2.0], [1.0, 2.0]),
+        lambda: fit_line([1.0, 1.0, 1.0], [1.0, 2.0, 3.0]),
+        lambda: fit_line(X, Y, level=0.0),
     ],
 )
 def test_bad_input_is_refused(call: object) -> None:
@@ -164,8 +164,8 @@ def test_the_least_squares_line_equals_the_exact_fraction_solution() -> None:
     sse = sum((b - intercept - slope * a) ** 2 for a, b in zip(x, y, strict=True))
     sd = math.sqrt(float(sse) / (n - 2))
     t = 3.182446305284263  # Student t, 3 degrees of freedom, 97.5th percentile (mpmath)
-    line = ols_line([float(v) for v in x], [float(v) for v in y])
-    assert isinstance(line, OlsLine)
+    line = fit_line([float(v) for v in x], [float(v) for v in y])
+    assert isinstance(line, LineFit)
     assert line.slope.estimate == pytest.approx(float(slope), rel=1e-13)
     assert line.intercept.estimate == pytest.approx(float(intercept), rel=1e-13)
     half = t * sd / math.sqrt(float(sxx))
@@ -189,7 +189,7 @@ def test_the_slope_and_intercept_intervals_cover_the_truth_at_the_stated_level()
     for _ in range(runs):
         x = rng.normal(2.0, 1.0, n)
         y = 1.5 + 0.8 * x + rng.normal(0.0, 1.0, n)
-        line = ols_line(x, y)
+        line = fit_line(x, y)
         slope_hits += line.slope.interval.contains(0.8)
         intercept_hits += line.intercept.interval.contains(1.5)
     assert slope_hits / runs == pytest.approx(0.95, abs=0.02)
@@ -198,7 +198,7 @@ def test_the_slope_and_intercept_intervals_cover_the_truth_at_the_stated_level()
 
 def test_a_line_through_the_r_example_has_the_known_slope() -> None:
     # lm(y ~ x) on the ?cor.test data: slope = Sxy / Sxx.
-    line = ols_line(X, Y)
+    line = fit_line(X, Y)
     x, y = np.array(X), np.array(Y)
     assert line.slope.estimate == pytest.approx(
         float(np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean()) ** 2)), rel=1e-13

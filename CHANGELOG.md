@@ -26,11 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `pearson`, `spearman`, `sign_agreement` and `ols_line` in `statsx.correlation`. Pearson has a Fisher z
+- `pearson`, `spearman`, `sign_agreement` and `fit_line` in `statsx.correlation`. Pearson has a Fisher z
   interval. Spearman uses midranks, and its default interval is the Fisher interval with the variance
   `(1 + rho^2 / 2) / (n - 3)` of Bonett and Wright (2000), checked by simulation; `interval="bootstrap"`
   resamples items. `sign_agreement` is the share of items with the same sign, with a Wilson interval.
-  `ols_line` gives the slope and the intercept with Student t intervals, `r_squared` and the residual
+  `fit_line` gives the slope and the intercept with Student t intervals, `r_squared` and the residual
   standard deviation.
 - `bayesian_sign_test(n_negative, n_rope, n_positive)` in `statsx.paired` gives the probability that the
   paired differences below, inside and above the region of practical equivalence (the rope) have the
@@ -142,6 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Python 3.14 and 3.15 are tested and supported.
+- `ols_line` and `OlsLine` in `statsx.correlation` are renamed `fit_line` and `LineFit`. There is no alias.
 
 ## [0.1.87] - 2026-11-27
 

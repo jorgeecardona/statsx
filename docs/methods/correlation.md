@@ -11,7 +11,7 @@ The items are the unit. Use 20 items or more.
 | Linear association | `pearson(x, y)` | Fisher z |
 | Monotone association, robust to outliers | `spearman(x, y)` | Fisher z with the Bonett and Wright variance, or a bootstrap over items |
 | How often the two measures point the same way | `sign_agreement(x, y)` | Wilson |
-| The line of `y` on `x` | `ols_line(x, y)` | Student t on `n - 2` degrees of freedom |
+| The line of `y` on `x` | `fit_line(x, y)` | Student t on `n - 2` degrees of freedom |
 
 ## Formulas
 
@@ -29,9 +29,10 @@ new one grows with \(|\rho|\), so it is wider for a strong correlation.
 
 `sign_agreement` is the share of items where `x` and `y` have the same sign, where 0 is its own sign.
 Use it on measures centred on a meaningful zero, for example the difference of two systems on two
-metrics.
+metrics. It is not corrected for chance: for a chance-corrected agreement of labels, see
+[Agreement between raters](agreement.md).
 
-`ols_line` returns the slope and the intercept, each with a t interval, and \(R^2\), the residual
+`fit_line` returns the slope and the intercept, each with a t interval, and \(R^2\), the residual
 standard deviation and the degrees of freedom. The standard errors are
 \(s/\sqrt{S_{xx}}\) for the slope and \(s\sqrt{1/n + \bar x^2/S_{xx}}\) for the intercept.
 
@@ -40,7 +41,7 @@ standard deviation and the degrees of freedom. The standard errors are
 The data are the example of `?cor.test` in R: nine pairs of measures.
 
 ```python
-from statsx.correlation import ols_line, pearson, sign_agreement, spearman
+from statsx.correlation import fit_line, pearson, sign_agreement, spearman
 
 x = [44.4, 45.9, 41.9, 53.3, 44.7, 44.1, 50.7, 45.2, 60.1]
 y = [2.6, 3.1, 2.5, 5.0, 3.6, 4.0, 5.2, 2.8, 3.8]
@@ -49,7 +50,7 @@ r = pearson(x, y)
 print(f"Pearson {r.estimate:.3f} ({r.interval.lower:.3f}, {r.interval.upper:.3f})")
 rho = spearman(x, y)
 print(f"Spearman {rho.estimate:.3f} ({rho.interval.lower:.3f}, {rho.interval.upper:.3f})")
-line = ols_line(x, y)
+line = fit_line(x, y)
 print(f"slope {line.slope.estimate:.3f} ({line.slope.interval.lower:.3f}, {line.slope.interval.upper:.3f})")
 same = sign_agreement([v - 46 for v in x], [v - 3.5 for v in y])
 print(f"same sign {same.estimate:.2f} ({same.interval.lower:.2f}, {same.interval.upper:.2f})")
@@ -71,12 +72,12 @@ With 9 items the intervals are wide. The Pearson line matches R's `cor.test`.
 - `spearman`: the association is monotone. The variance of Bonett and Wright is for continuous data
   without ties. With ties the midranks give an estimate, and the interval is an approximation.
 - `sign_agreement`: the items are independent. Each item counts once.
-- `ols_line`: the mean of `y` is linear in `x`, the error variance is constant, and the errors are
+- `fit_line`: the mean of `y` is linear in `x`, the error variance is constant, and the errors are
   about normal.
 
 ## What the library checks and does not check
 
-Checked: both vectors are 1-D, of one length, finite, with at least 4 items (3 for `ols_line`, 1 for
+Checked: both vectors are 1-D, of one length, finite, with at least 4 items (3 for `fit_line`, 1 for
 `sign_agreement`); a measure that is constant is refused (`UnfittableInput`); `level` is in (0, 1).
 
 Not checked:

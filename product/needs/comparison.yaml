@@ -253,4 +253,14 @@ needs:
     - "test:tests/test_bayesian_sign.py::test_the_same_seed_gives_the_same_draws_and_another_seed_gives_others"
     draft: true
     draft_added: '2026-12-13'
+  - id: CO-19
+    text: When the caller has paired differences, they can run a one-sample t test against
+      0 and get the t statistic, the degrees of freedom, the p-value and the interval
+      of the mean difference.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.106
+      date: '2026-12-13'
+    draft: true
+    draft_added: '2026-12-13'
 
