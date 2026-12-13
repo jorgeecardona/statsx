@@ -64,3 +64,24 @@ needs:
     must: true
     proofs:
       - "test:tests/test_result.py::test_estimate_exposes_estimate_interval_n_and_assumption_as_frozen_fields"
+  - id: ES-7
+    text: When the caller has two real-valued measures, they can get Pearson and Spearman
+      correlation with an interval.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.102
+      locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
+      date: '2026-12-13'
+    draft: true
+    draft_added: '2026-12-13'
+  - id: ES-8
+    text: When the caller needs the cdf, survival function or quantile of a beta, t or
+      chi-square distribution, they can import it from statsx with a stated accuracy,
+      without calling scipy.special.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.102
+      locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
+      date: '2026-12-13'
+    draft: true
+    draft_added: '2026-12-13'

@@ -169,4 +169,57 @@ needs:
       - "test:tests/test_matched_cost.py::test_an_infra_offset_does_not_leak_into_the_cost"
       - "test:tests/test_matched_cost.py::test_an_unreachable_reference_gives_inf"
     must: false
+  - id: CO-14
+    text: When the caller corrects many p-values with Benjamini-Hochberg, a p-value
+      that sits exactly on k alpha / m is rejected, so that the result equals exact
+      rational BH and floating point never decides a tie. Empty input and NaN raise,
+      and the docstring says so.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.102
+      locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
+      date: '2026-12-13'
+  - id: CO-15
+    text: When the caller measures agreement with Cohen's or Fleiss' kappa, the bootstrap
+      interval is finite when only some resamples have a single category (or says it
+      is undefined when none is usable), and the caller can skip the resamples when
+      no interval is wanted.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.102
+      locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
+      date: '2026-12-13'
+  - id: CO-16
+    text: When the caller reads a tail p-value from exact McNemar or TOST, the value
+      is correct down to the smallest representable size, so that A winning all of n
+      = 54 items gives 1.1e-16 and not 0.0, and swapping A and B gives the same value.
+      The upper tail uses the survival function.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.102
+      locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
+      date: '2026-12-13'
+  - id: CO-17
+    text: When the caller runs a paired TOST, they get both one-sided p-values (p_lower
+      for the null mean <= -margin, p_upper for the null mean >= +margin) on the result,
+      and not only their maximum.
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.102
+      locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
+      date: '2026-12-13'
+    draft: true
+    draft_added: '2026-12-13'
+  - id: CO-18
+    text: When the caller has win, tie and loss counts between a candidate and a deployed
+      system, they can get the probability that each of candidate, region of practical
+      equivalence and deployed has the largest share under Dirichlet(counts + prior),
+      with the prior mass on the region (Bayesian sign test).
+    sources:
+    - kind: secondary
+      who: user replacing hand-rolled statistics with statsx 0.1.102
+      locator: 'WhatsApp message, 2026-12-13 16:56, items 1 to 7 (private, not linked)'
+      date: '2026-12-13'
+    draft: true
+    draft_added: '2026-12-13'
 
