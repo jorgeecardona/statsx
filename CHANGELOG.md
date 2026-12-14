@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/methods/embedding.md` says why a refresh keeps more neighbours than a cold fit: the step size, not
+  the second pass or the start. It gives the neighbours kept in six shapes, the drift of a chain of up to
+  10 refreshes, and the result for a PCA start, from `scripts/umap_cold_vs_refresh.py`. No default changed.
 - `docs/methods/correlation.md` gives the coverage of the Fisher, Bonett and Wright, and bootstrap intervals of
   Pearson and Spearman for 10 to 20 items, with and without ties, and the size of the 5% tests, from
   `scripts/correlation_coverage.py`. The advice for these sizes is the default interval of each function.

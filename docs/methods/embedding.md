@@ -233,6 +233,36 @@ stayed. "Kept" is `neighbor_preservation` with 15 neighbours.
 | `learning_rate=0.1`, 500 epochs (default) | 1.1 to 1.4 | 0.385 to 0.389 | 0.961 to 0.977 |
 | `learning_rate=0.1`, 200 epochs | 0.8 | 0.376 to 0.379 | 0.974 to 0.982 |
 
+Why the refresh keeps more: it is the step size, and not the second pass. `scripts/umap_cold_vs_refresh.py`
+measured six shapes, 3 data sets each (rows x groups x columns, groups of Gaussian rows, 15 neighbours,
+500 epochs unless stated). "Kept" is `neighbor_preservation`, the mean of the 3 sets.
+
+| Shape | Spectral start alone | Cold fit, step 1 | Cold fit, step 0.1 | Cold fit, 2000 epochs, step 1 | Refresh of the cold map |
+|---|---|---|---|---|---|
+| 600x8x64 | 0.326 | 0.353 | 0.384 | 0.372 | 0.381 |
+| 300x4x16 | 0.344 | 0.440 | 0.468 | 0.456 | 0.464 |
+| 600x8x8 | 0.181 | 0.496 | 0.518 | 0.508 | 0.515 |
+| 600x20x64 | 0.635 | 0.602 | 0.643 | 0.634 | 0.642 |
+| 1500x10x64 | 0.198 | 0.220 | 0.258 | 0.244 | 0.256 |
+| 3000x8x128 | 0.084 | 0.107 | 0.132 | 0.123 | 0.133 |
+
+- A cold fit at `learning_rate=0.1` keeps as many neighbours as a refresh of a cold fit (within 0.004),
+  in all six shapes: 0.022 to 0.041 more than a cold fit at step size 1.
+- The spectral start is not the cause. A start from the first two principal components behaves the same:
+  at step 0.1 it keeps 0.379 (600x8x64), at step 1 it keeps 0.351, as the spectral start does (0.384 and
+  0.353).
+- A random start needs the large step. At step 0.1 it keeps 0.04 to 0.09 in the shapes with 64 or more
+  columns (it stays unfolded), and 0.34 and 0.48 in the shapes with 16 and 8 columns. At step 1 it keeps
+  about what the cold fit keeps, except in 600x20x64 (0.509 against 0.602).
+- The large step can undo part of the start. In 600x20x64 the spectral start keeps 0.635, the fit at step 1
+  keeps 0.602, and the fit at step 0.1 keeps 0.643.
+- More epochs at step 1 do not close the gap. 2000 epochs close 0.55 to 0.78 of it, and still stay below the
+  fit at step 0.1 in every shape.
+
+This measures only `neighbor_preservation`. It does not say that step size 0.1 is the better default for
+a cold fit: the cross entropy and the separation of groups were not measured, and 1.0 is the value of the
+paper.
+
 Fewer epochs at step size 1 are not a substitute. On the same kind of data with unchanged rows,
 50 epochs kept 0.29 to 0.30 of the neighbours, less than the 0.35 of the old positions.
 
@@ -248,10 +278,15 @@ against a cold fit of the same rows. Both fits have the same graph, so the two v
   to 40 units they needed. Place such rows with `transform`, or pass `learning_rate=1.0`.
 - A group of rows that the old map never saw has no right place in it. `transform` reports how far
   each row is from the old data in `placement.distances`.
-- A chain of refreshes adds the movement of each step. Compare neighbouring maps, or start every
-  refresh from one reference map.
-- A start from another source (PCA scores, another library's map) was not measured. Use
-  `learning_rate=1.0` for it.
+- A chain of refreshes adds the movement of each step. On 600x8x64 with no change in the data, the median
+  row was 2.8%, 4.2%, 7.7% and 11.2% of the width of the map from its cold position after 1, 2, 5 and
+  10 refreshes. After 10 refreshes the drift was 3% to 28% in six shapes (the most in the shapes with
+  few columns). The neighbours kept did not fall: 0.381 after 10 refreshes, 0.381 after one. Compare
+  neighbouring maps, or start every refresh from one reference map.
+- A start from PCA scores was measured on data that did not change: at `learning_rate=0.1` it kept
+  more neighbours than at 1.0 in all six shapes (0.379 and 0.351 on 600x8x64). Rows that must move far
+  from their start (changed rows, or another library's map) were not measured. Use
+  `learning_rate=1.0` for them.
 
 To read movement as change, compare it with a refresh of the old data, where nothing changed:
 
