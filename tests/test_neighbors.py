@@ -250,3 +250,80 @@ def test_a_fit_from_a_given_table_survives_a_save_and_older_files_say_exact() ->
     ):
         with pytest.raises(ValueError, match="cannot have"):
             UMAPFit.from_npz(damaged)
+
+
+# --- the cut of the exact search: what it must not get wrong (MG-9, D-79, D-85) ---------------
+
+
+def _brute_force(x: F64, k: int) -> tuple[I64, F64]:
+    """The ``k`` nearest other rows by float64 differences, which are exact for close values."""
+    full = np.sqrt(((x[:, None, :] - x[None, :, :]) ** 2).sum(axis=2))
+    np.fill_diagonal(full, np.inf)
+    idx = np.argsort(full, axis=1, kind="stable")[:, :k]
+    return idx, np.take_along_axis(full, idx, axis=1)
+
+
+def _shell(spacing: float, k: int, seed: int) -> F64:
+    """Row 0 at the origin, then 30 rows at distances ``1 + j * spacing``, then 40 far rows.
+
+    The k-th and the (k+1)-th neighbour of row 0 differ by ``spacing``, which is below the
+    rounding of a float32 inner product when ``spacing`` is under 1e-7. The rows come in a random
+    order so that the answer does not follow the row number.
+    """
+    rng = np.random.default_rng(seed)
+    directions = rng.normal(size=(70, 16))
+    directions /= np.linalg.norm(directions, axis=1)[:, None]
+    radii = np.concatenate([[0.0], 1.0 + spacing * np.arange(30), np.full(39, 6.0)])
+    rows = directions * radii[:, None]
+    assert k < 30  # the neighbours of row 0 are the first 30 shell rows
+    return np.ascontiguousarray(rows[np.random.default_rng(seed + 1).permutation(70)])
+
+
+@pytest.mark.parametrize("spacing", [1e-12, 1e-9, 1e-6])
+def test_near_ties_at_the_k_th_place_are_cut_on_the_right_side(spacing: float) -> None:
+    k = 10
+    x = _shell(spacing, k, seed=3)
+    origin = int(np.flatnonzero(np.linalg.norm(x, axis=1) == 0.0)[0])
+    brute_idx, brute_dist = _brute_force(x, k)
+    for threads in (1, 3):
+        table = nearest_neighbors(x, k, threads=threads)
+        assert np.array_equal(table.indices[origin], brute_idx[origin]), (spacing, threads)
+        assert table.distances[origin] == pytest.approx(brute_dist[origin], rel=1e-12, abs=0.0)
+    # The k-th distance is 1 + 9 * spacing: the table has told the 10th from the 11th row.
+    assert table.distances[origin, -1] == pytest.approx(1.0 + 9.0 * spacing, rel=1e-12)
+
+
+@pytest.mark.parametrize("offset", [1e3, 1e6, 1e8])
+def test_rows_far_from_the_origin_have_the_neighbours_of_the_brute_force_search(
+    offset: float,
+) -> None:
+    x = np.random.default_rng(11).normal(size=(150, 24)) + offset
+    table = nearest_neighbors(x, 10)
+    idx, dist = _brute_force(x, 10)
+    assert np.array_equal(table.indices, idx)
+    assert table.distances == pytest.approx(dist, rel=1e-10, abs=0.0)
+
+
+def test_copies_of_a_row_are_its_nearest_at_distance_zero() -> None:
+    x = _points(120, 10, seed=4)
+    for copy in (30, 60, 61, 90):
+        x[copy] = x[7]
+    table = nearest_neighbors(x, 6)
+    group = {7, 30, 60, 61, 90}
+    for row in group:
+        others = group - {row}
+        assert set(table.indices[row, :4].tolist()) == others
+        assert np.all(table.distances[row, :4] == 0.0)
+
+
+@pytest.mark.parametrize("metric", ["euclidean", "cosine"])
+def test_one_thread_and_three_give_the_same_bytes_on_hard_data(metric: Metric) -> None:
+    shell = _shell(1e-9, 10, seed=5) + 0.3  # no row of zeros, which cosine refuses
+    far = np.random.default_rng(12).normal(size=(70, 16)) + 1e6
+    both = np.vstack([shell, far])
+    both[100] = both[3]  # a copy of a row
+    for x in (shell, far, both):
+        one = nearest_neighbors(x, 12, metric=metric, threads=1)
+        three = nearest_neighbors(x, 12, metric=metric, threads=3)
+        assert one.indices.tobytes() == three.indices.tobytes()
+        assert one.distances.tobytes() == three.distances.tobytes()
