@@ -1,9 +1,10 @@
 """Correlation of two measures: Pearson, Spearman, sign agreement, a line, and polychoric.
 
-Two real-valued measures of the same items (the n items are the unit; n of 20 or more):
+Two real-valued measures of the same items (the n items are the unit). For normal data the
+intervals below hold their level from n = 10 (see ``docs/methods/correlation.md``):
 
 - ``pearson(x, y)``: Pearson's r with a Fisher z interval, ``tanh(atanh(r) +- z / sqrt(n - 3))``.
-  It assumes a bivariate normal pair; the interval is for large samples. The result also has
+  It assumes a bivariate normal pair. The result also has
   the two-sided p-value of the t test of a zero correlation (``p_value``).
 - ``spearman(x, y)``: Spearman's rho, the Pearson correlation of the midranks (tied values get
   their mean rank). The default interval is the Fisher interval with the standard error of
@@ -985,7 +986,8 @@ def pearson(x: npt.ArrayLike, y: npt.ArrayLike, *, level: float = 0.95) -> Corre
     """Return Pearson's correlation of two measures with a Fisher z interval.
 
     The interval is ``tanh(atanh(r) +- z / sqrt(n - 3))``. It assumes that the pair is
-    bivariate normal and the items are independent; it is for large samples (n of 20 or more).
+    bivariate normal and the items are independent. In simulation of normal data its coverage is
+    94.3% to 95.8% for n from 10 to 20, with and without ties (``docs/methods/correlation.md``).
     A perfect correlation (``|r| = 1``) has the interval ``(r, r)``.
 
     The p-value is the two-sided t test of a zero correlation on ``n - 2`` degrees of freedom,
@@ -1011,7 +1013,7 @@ def pearson(x: npt.ArrayLike, y: npt.ArrayLike, *, level: float = 0.95) -> Corre
         n=n,
         assumption=(
             "items are independent; the pair is bivariate normal; Pearson's r with a Fisher z "
-            "interval (large samples) and a t test of a zero correlation"
+            "interval and a t test of a zero correlation"
         ),
         p_value=_t_test_p_value(r, n),
     )
@@ -1025,6 +1027,39 @@ def _spearman_of(pairs: Floats) -> float:
     if sxx == 0.0 or syy == 0.0:
         return math.nan
     return float(dx @ dy) / math.sqrt(sxx * syy)
+
+
+def _midranks_by_row(values: Floats) -> Floats:
+    """Return the midranks, from 1, of each row of ``values`` (tied values share the mean rank)."""
+    count = values.shape[1]
+    order = np.argsort(values, axis=1, kind="stable")
+    ordered = np.take_along_axis(values, order, axis=1)
+    starts = np.ones(ordered.shape, dtype=np.bool_)
+    starts[:, 1:] = ordered[:, 1:] != ordered[:, :-1]
+    ends = np.ones(ordered.shape, dtype=np.bool_)
+    ends[:, :-1] = starts[:, 1:]
+    position: Ints = np.arange(count, dtype=np.int64)
+    first: Ints = np.maximum.accumulate(np.where(starts, position, 0), axis=1)
+    last: Ints = np.minimum.accumulate(np.where(ends, position, count - 1)[:, ::-1], axis=1)[
+        :, ::-1
+    ]
+    ranks = np.empty(ordered.shape, dtype=np.float64)
+    np.put_along_axis(ranks, order, 0.5 * (first + last) + 1.0, axis=1)
+    return ranks
+
+
+def _spearman_by_resample(stack: Floats) -> Floats:
+    """Return Spearman's rho of each (n, 2) resample of a stack (resamples, n, 2).
+
+    The value is NaN where a column of a resample is constant. It is the vectorized form of
+    ``_spearman_of``, so the bootstrap runs without a Python loop over resamples.
+    """
+    rx, ry = _midranks_by_row(stack[:, :, 0]), _midranks_by_row(stack[:, :, 1])
+    dx, dy = rx - rx.mean(axis=1, keepdims=True), ry - ry.mean(axis=1, keepdims=True)
+    sxx, syy = np.sum(dx * dx, axis=1), np.sum(dy * dy, axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rho = np.sum(dx * dy, axis=1) / np.sqrt(sxx * syy)
+    return np.where((sxx == 0.0) | (syy == 0.0), np.nan, rho)
 
 
 def spearman(  # noqa: PLR0913 (settings are keyword-only)
@@ -1042,7 +1077,9 @@ def spearman(  # noqa: PLR0913 (settings are keyword-only)
     ``interval="fisher"`` the interval is ``tanh(atanh(rho) +- z * sqrt((1 + rho^2 / 2) / (n - 3)))``
     (Bonett and Wright 2000). Their paper derives it for continuous data without ties; with ties
     it is an approximation. With ``interval="bootstrap"`` the items are resampled with their
-    pairs and the interval is the percentile interval of rho.
+    pairs and the interval is the percentile interval of rho. For 10 to 20 items of normal data the
+    Fisher interval has a coverage of 94.8% to 96.6% and the bootstrap interval 92% to 99%, and
+    under 95% when there are ties; use the default (``docs/methods/correlation.md``).
 
     The p-value is the t approximation of ``scipy.stats.spearmanr``: the two-sided p-value of
     ``t = rho * sqrt((n - 2) / (1 - rho^2))`` on ``n - 2`` degrees of freedom. It is not the exact
@@ -1074,7 +1111,13 @@ def spearman(  # noqa: PLR0913 (settings are keyword-only)
     n = first.size
     if interval == "bootstrap":
         result = bootstrap(
-            pairs, _spearman_of, IID(), n_resamples=n_resamples, level=level, seed=seed
+            pairs,
+            _spearman_by_resample,
+            IID(),
+            n_resamples=n_resamples,
+            level=level,
+            seed=seed,
+            vectorized=True,
         )
         return CorrelationEstimate(
             estimate=rho,

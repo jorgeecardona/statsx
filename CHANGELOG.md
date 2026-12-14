@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/methods/correlation.md` gives the coverage of the Fisher, Bonett and Wright, and bootstrap intervals of
+  Pearson and Spearman for 10 to 20 items, with and without ties, and the size of the 5% tests, from
+  `scripts/correlation_coverage.py`. The advice for these sizes is the default interval of each function.
+- The bootstrap interval of `spearman` runs without a Python loop over resamples. The values are the same.
 - `paired_t_test(a, b, alternative=..., level=...)` in `statsx.paired` is the paired t test: the t
   statistic, the degrees of freedom, the p-value by the survival function (two-sided or one-sided) and
   the t interval of the mean difference. It matches `scipy.stats.ttest_1samp`.

@@ -13,6 +13,7 @@ from statistics import NormalDist
 import numpy as np
 import pytest
 
+import statsx.correlation as spearman_module
 from statsx.correlation import (
     CorrelationEstimate,
     LineFit,
@@ -463,3 +464,16 @@ def test_the_spearman_p_value_is_the_t_approximation_and_differs_from_the_exact_
     assert approximate != pytest.approx(exact, rel=1e-3)
     # The documented case: 9 pairs, rho = 0.6, the exact p-value of R's cor.test is 0.0968.
     assert spearman(X, Y).p_value == pytest.approx(0.0876, abs=5e-5)
+
+
+def test_the_vectorized_spearman_bootstrap_statistic_equals_the_loop_with_and_without_ties() -> (
+    None
+):
+    by_resample = spearman_module._spearman_by_resample  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
+    one = spearman_module._spearman_of  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
+    rng = np.random.default_rng(6)
+    for scale in (1000.0, 1.3):  # fine values have no ties; rounded values have many
+        stack = np.round(rng.normal(size=(300, 12, 2)) * scale) / scale
+        loop = np.array([one(s) for s in stack])
+        np.testing.assert_allclose(by_resample(stack), loop, rtol=0, atol=1e-13, equal_nan=True)
+    assert np.isnan(by_resample(np.zeros((1, 5, 2)))[0])
