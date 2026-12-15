@@ -1,0 +1,19 @@
+releases:
+- id: statsx-0.2
+  text: >-
+    The result contract, the packaging rules, and the first time-series, Bayes and ETA methods
+    that a caller can act on: every result shows its assumption, and a failed check gives no
+    answer.
+  needs:
+  - ES-6
+  - ES-2
+  - AS-1
+  - PK-1
+  - PK-2
+  - BA-1
+  - BA-5
+  - TS-1
+  - TS-2
+  - TS-5
+  - ET-1
+  - ET-2
