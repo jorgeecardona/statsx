@@ -22,6 +22,7 @@ needs:
     must: true
     proofs:
       - "test:tests/test_bootstrap.py::test_the_result_records_the_resample_unit_for_each_of_the_four_units"
+      - test:tests/test_bootstrap.py::test_the_result_records_the_resample_unit_for_each_of_the_four_units
 
   - id: ES-3
     text: >
@@ -64,6 +65,7 @@ needs:
     must: true
     proofs:
       - "test:tests/test_result.py::test_estimate_exposes_estimate_interval_n_and_assumption_as_frozen_fields"
+      - test:tests/test_result.py::test_estimate_exposes_estimate_interval_n_and_assumption_as_frozen_fields
   - id: ES-7
     text: When the caller has two real-valued measures of the same items, they can get
       Pearson and Spearman correlation with an interval, the share of items where the two
