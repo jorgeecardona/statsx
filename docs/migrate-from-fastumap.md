@@ -78,30 +78,36 @@ again after the switch.
 
 ## Speed and memory
 
-`statsx` is faster for UMAP and when you reduce the columns first. It is slower for k-means and
-HDBSCAN on all 1024 columns. Use `pca` first for wide data.
+For k-means on many rows, call `minibatch_kmeans`. `fastumap` is still faster for HDBSCAN and the
+elbow on all 1024 columns, and for k-means after `pca`.
 
 | Call, 1024 columns, 4 threads | fastumap | statsx |
 |---|---|---|
-| UMAP, 1,000 rows | 4.0 s | 1.1 s |
-| UMAP, 5,000 rows | 24 s | 11 s |
-| PCA to 16, then HDBSCAN, 20,000 rows | 78 s | 30 s |
-| PCA to 16, then k-means (k=40), 250,000 rows | 52 s, 5.1 GB | 33 s, 3.3 GB |
-| HDBSCAN, 5,000 rows | 3.2 s | 17 s |
-| elbow, k up to 10, 5,000 rows | 6.8 s | 15 s |
-| k-means (k=40), 100,000 rows | 35 s, 2.0 GB | 64 s, 1.4 GB |
-| k-means (k=40), 250,000 rows | 27 s, 4.4 GB | 205 s, 3.3 GB |
+| UMAP, 1,000 rows | 3.8 s, 0.1 GB | 0.7 s, 0.1 GB |
+| UMAP, 5,000 rows | 14 s, 0.2 GB | 4.7 s, 0.1 GB |
+| HDBSCAN, 5,000 rows | 1.0 s, 0.2 GB | 3.0 s, 0.2 GB |
+| PCA to 16, then HDBSCAN, 20,000 rows | 8.7 s, 0.7 GB | 5.8 s, 0.4 GB |
+| elbow, k up to 10, 5,000 rows | 1.8 s, 0.2 GB | 4.5 s, 0.1 GB |
+| k-means (k=40), 100,000 rows | 19 s, 2.0 GB | 24 s, 0.5 GB |
+| k-means (k=40), 250,000 rows | 22 s, 4.4 GB | 104 s, 1.1 GB |
+| mini-batch k-means (k=40), 100,000 rows | 18 s, 2.0 GB | 2.5 s, 0.5 GB |
+| mini-batch k-means (k=40), 250,000 rows | 25 s, 4.4 GB | 4.3 s, 1.1 GB |
+| PCA to 16, then k-means (k=40), 250,000 rows | 17 s, 5.2 GB | 26 s, 3.2 GB |
 
-Measured on 2026-11-26 with `fastumap` 0.3.3 and a `statsx` build with the changes of 0.1.77, on
-8 separated Gaussian groups, one run each, with other work on the machine (load 8 to 18 on 16
-cores). Read the ratios, not the seconds. The quality was the same: equal purity and k-means
-inertia within 0.05%, and UMAP kept as many neighbours or a few more.
+Measured on 2026-12-16 with `fastumap` 0.3.3 and `statsx` 0.1.113 by `scripts/compare_fastumap.py`:
+8 separated Gaussian groups, one run each, load 3 to 7 on 16 CPUs. Memory is the peak of the
+process. Purity was 1.0 for both and k-means inertia was within 0.1%.
 
-Why `statsx` is slower on all columns: HDBSCAN computes every pair exactly, where `fastumap` uses
-30 neighbours. k-means runs full Lloyd iterations until it converges, where `fastumap` uses
-mini-batches for large inputs. `max_iter` limits the iterations of `kmeans`.
+The calls do not do the same work:
 
-With half a CPU, UMAP on 5,000 rows took 37 to 45 s in `statsx` and 47 s in `fastumap`.
+- HDBSCAN: `statsx` computes every pair, `fastumap` uses 30 neighbours.
+- k-means from 200,000 rows: `fastumap` switches to mini-batch by itself. `kmeans` of `statsx`
+  runs full Lloyd until it converges (118 iterations in the 250,000-row run).
+- elbow: `elbow_k` starts k-means 5 times for each k, `fastumap` once. `n_init=1` took 4.3 s
+  against 6.7 s for `fastumap` on a busier machine, and picked k=7 where the others picked 8.
+
+With half a CPU, UMAP on 5,000 rows took 37 to 45 s in `statsx` 0.1.77 and 47 s in `fastumap`
+(2026-11-26).
 
 ## Planned
 
