@@ -7,7 +7,11 @@ One call per process, so that the peak memory is that of the call:
 It prints one JSON line. ``fastumap`` is needed only for the ``fastumap`` rows. The data are 8
 Gaussian groups in float32; ``--float64`` converts them first. Run one measurement at a time on
 a quiet machine, and compare the two libraries in the same run: the load of the machine moves the
-seconds.
+seconds. ``--threads`` sets the threads of ``statsx`` only, so set ``RAYON_NUM_THREADS`` (the
+kernels of ``fastumap``) and ``OPENBLAS_NUM_THREADS`` (NumPy, in both) to the same number.
+
+``kmeans_minibatch`` is mini-batch k-means at the default of each library. ``kmeans_pca16`` and
+``hdbscan_pca16`` reduce the columns to 16 first.
 """
 
 # ruff: noqa: INP001, T201, ANN401 (a script that prints, and takes the results of two libraries)
@@ -30,6 +34,18 @@ import numpy.typing as npt
 GROUPS = 8
 CLUSTERS = 40
 FASTUMAP_ITERATIONS = 50
+FASTUMAP_BATCH = 10_000  # its default batch; passing it forces mini-batch at any number of rows
+COMPONENTS = 16
+TASKS = (
+    "umap",
+    "kmeans",
+    "kmeans50",
+    "kmeans_minibatch",
+    "kmeans_pca16",
+    "hdbscan",
+    "hdbscan_pca16",
+    "elbow",
+)
 BLOCK = 20_000
 
 
@@ -65,11 +81,18 @@ def calls(run: Run, x: npt.NDArray[Any]) -> dict[str, Callable[[], Any]]:
             "kmeans": lambda: f.cluster(
                 x, method="kmeans", n_clusters=CLUSTERS, n_iter=FASTUMAP_ITERATIONS
             ),
+            "kmeans_minibatch": lambda: f.kmeans(x, CLUSTERS, batch_size=FASTUMAP_BATCH)[0],
+            "kmeans_pca16": lambda: f.cluster(
+                x, method="kmeans", n_clusters=CLUSTERS, pca_dim=COMPONENTS
+            ),
             "hdbscan": lambda: f.hdbscan(x, min_cluster_size=15),
+            "hdbscan_pca16": lambda: f.cluster(
+                x, method="hdbscan", min_cluster_size=15, pca_dim=COMPONENTS
+            ),
             "elbow": lambda: f.choose_k(x, k_max=10),
         }
-    from statsx.clustering import elbow_k, hdbscan, kmeans
-    from statsx.embedding import umap
+    from statsx.clustering import elbow_k, hdbscan, kmeans, minibatch_kmeans
+    from statsx.embedding import pca, umap
 
     threads = run.threads or None
     return {
@@ -79,7 +102,12 @@ def calls(run: Run, x: npt.NDArray[Any]) -> dict[str, Callable[[], Any]]:
         "kmeans50": lambda: kmeans(
             x, CLUSTERS, n_init=1, max_iter=FASTUMAP_ITERATIONS, tol=0.0, threads=threads
         ),
+        "kmeans_minibatch": lambda: minibatch_kmeans(x, CLUSTERS, threads=threads),
+        "kmeans_pca16": lambda: kmeans(
+            pca(x, COMPONENTS).scores, CLUSTERS, n_init=1, threads=threads
+        ),
         "hdbscan": lambda: hdbscan(x, 15, threads=threads),
+        "hdbscan_pca16": lambda: hdbscan(pca(x, COMPONENTS).scores, 15, threads=threads),
         "elbow": lambda: elbow_k(x, 10, threads=threads),
     }
 
@@ -99,7 +127,7 @@ def quality(
         if hasattr(result, "n_iter"):
             found |= {"n_iter": result.n_iter, "converged": result.converged}
         return found
-    if run.task == "hdbscan":
+    if run.task.startswith("hdbscan"):
         labels = np.asarray(getattr(result, "labels", result))
         return {"clusters": int(labels.max() + 1), "noise": float((labels < 0).mean())}
     if run.task == "elbow":
@@ -111,7 +139,7 @@ def main() -> None:
     """Measure one call and print it."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("library", choices=["statsx", "fastumap"])
-    parser.add_argument("task", choices=["umap", "kmeans", "kmeans50", "hdbscan", "elbow"])
+    parser.add_argument("task", choices=TASKS)
     parser.add_argument("rows", type=int)
     parser.add_argument("--columns", type=int, default=1024)
     parser.add_argument("--threads", type=int, default=4, help="0: the default of the library")

@@ -35,8 +35,8 @@ measured share). Standard normal data, `k = 15`. Script: not kept (22 lines).
 | 20,000 | 256 | 14.4 s | 6.1 s | 0.42 |
 | 20,000 | 1,024 | 37.0 s | 20.9 s | 0.56 |
 
-The share is 0.42 to 0.65 and the load of the machine was 12 on 2 usable cores, so the spread is noise as
-much as signal. Using each pair once saves at most half of the product: 21 to 33% of the time, about 1.3 to
+The share is 0.42 to 0.65 and the load of the machine was 12 (16 logical CPUs, thermal throttling), so the
+spread is noise as much as signal. Using each pair once saves at most half of the product: 21 to 33% of the time, about 1.3 to
 1.5 times faster. The rule above says a product below half of the time gives a gain below a quarter, and
 four of the five rows are at or near that line. The rest of the time is the insertion of the candidates
 and the exact recomputation, which the symmetric product does not touch. Each thread would also have to
