@@ -11,6 +11,13 @@ needs:
     must: true
     proofs:
       - "test:tests/test_packaging.py::test_numpy_is_the_only_run_time_dependency"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: pass
+      comment: The test reads the installed requirements without extras and allows numpy
+        only.
 
   - id: PK-2
     text: >
@@ -21,3 +28,10 @@ needs:
     must: true
     proofs:
       - "test:tests/test_packaging.py::test_import_loads_no_heavy_or_network_modules"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: pass
+      comment: The test imports statsx in a new interpreter and checks the loaded modules
+        against a forbidden list.

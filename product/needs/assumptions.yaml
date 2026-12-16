@@ -16,6 +16,13 @@ needs:
       - "test:tests/test_predictive_check.py::test_counts_that_alternate_are_flagged_as_autocorrelation"
       - "test:tests/test_predictive_check.py::test_a_pulse_in_the_level_is_not_seen"
     must: false
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: concerns
+      comment: The need says a fit or a test result. All six proofs cover the data-contradicts
+        check of the trend fit only.
 
   - id: ED-1
     text: >

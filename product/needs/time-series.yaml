@@ -13,6 +13,13 @@ needs:
     proofs:
       - "test:tests/test_trend.py::test_trend_follows_the_true_trend_without_the_season"
       - "test:tests/test_trend.py::test_trend_works_on_low_counts"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: pass
+      comment: The fitted trend is compared with the true trend and is uncorrelated with
+        the season.
 
   - id: TS-2
     text: >
@@ -24,6 +31,13 @@ needs:
     proofs:
       - "test:tests/test_trend.py::test_forecast_bands_are_nested_and_widen_with_the_horizon"
       - "test:tests/test_trend.py::test_forecast_bands_cover_held_out_months"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: pass
+      comment: Nesting of the 50/80/95 bands and widening with the horizon are asserted;
+        coverage is checked on held-out months.
 
   - id: TS-3
     text: >
@@ -54,6 +68,13 @@ needs:
     proofs:
       - "test:tests/test_trend.py::test_a_failed_fit_check_gives_an_error_with_reasons_and_no_fit"
       - "test:tests/test_trend.py::test_each_check_names_its_reason"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: pass
+      comment: 'Each failed check raises with its reason. Note: TS-16 lets the caller
+        ask for the failed fit (require=False), so this need holds for the default only.'
 
   - id: TS-6
     text: >

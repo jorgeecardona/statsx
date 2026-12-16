@@ -22,6 +22,13 @@ needs:
     must: true
     proofs:
       - "test:tests/test_bootstrap.py::test_the_result_records_the_resample_unit_for_each_of_the_four_units"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: pass
+      comment: The test runs all four units and checks the unit is on the result and in
+        the assumption text.
 
   - id: ES-3
     text: >
@@ -64,6 +71,13 @@ needs:
     must: true
     proofs:
       - "test:tests/test_result.py::test_estimate_exposes_estimate_interval_n_and_assumption_as_frozen_fields"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-16'
+      kind: ai
+      verdict: concerns
+      comment: The need says any result. The test only builds an Estimate by hand. TrendFit,
+        DurationModel and NormalFit have no assumption field.
   - id: ES-7
     text: When the caller has two real-valued measures of the same items, they can get
       Pearson and Spearman correlation with an interval, the share of items where the two
