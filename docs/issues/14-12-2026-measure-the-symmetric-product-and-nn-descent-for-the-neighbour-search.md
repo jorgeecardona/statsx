@@ -8,6 +8,7 @@ fixed_in: null
 priority: low
 scope: M
 verify: probe
+needs: [MG-9]
 ---
 
 Decide, by measurement, whether either is worth writing. Neither is needed for correctness: the exact
