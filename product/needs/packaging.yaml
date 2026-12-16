@@ -11,7 +11,6 @@ needs:
     must: true
     proofs:
       - "test:tests/test_packaging.py::test_numpy_is_the_only_run_time_dependency"
-      - test:tests/test_packaging.py::test_numpy_is_the_only_run_time_dependency
 
   - id: PK-2
     text: >
@@ -22,4 +21,3 @@ needs:
     must: true
     proofs:
       - "test:tests/test_packaging.py::test_import_loads_no_heavy_or_network_modules"
-      - test:tests/test_packaging.py::test_import_loads_no_heavy_or_network_modules

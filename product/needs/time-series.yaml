@@ -13,7 +13,6 @@ needs:
     proofs:
       - "test:tests/test_trend.py::test_trend_follows_the_true_trend_without_the_season"
       - "test:tests/test_trend.py::test_trend_works_on_low_counts"
-      - test:tests/test_trend.py::test_trend_follows_the_true_trend_without_the_season
 
   - id: TS-2
     text: >
@@ -25,7 +24,6 @@ needs:
     proofs:
       - "test:tests/test_trend.py::test_forecast_bands_are_nested_and_widen_with_the_horizon"
       - "test:tests/test_trend.py::test_forecast_bands_cover_held_out_months"
-      - test:tests/test_trend.py::test_forecast_bands_are_nested_and_widen_with_the_horizon
 
   - id: TS-3
     text: >
@@ -56,7 +54,6 @@ needs:
     proofs:
       - "test:tests/test_trend.py::test_a_failed_fit_check_gives_an_error_with_reasons_and_no_fit"
       - "test:tests/test_trend.py::test_each_check_names_its_reason"
-      - test:tests/test_trend.py::test_a_failed_fit_check_gives_an_error_with_reasons_and_no_fit
 
   - id: TS-6
     text: >

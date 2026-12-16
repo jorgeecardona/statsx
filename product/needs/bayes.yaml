@@ -11,7 +11,6 @@ needs:
     must: true
     proofs:
       - "test:tests/test_conjugate.py::test_each_conjugate_update_returns_the_closed_form_posterior_as_a_named_object"
-      - test:tests/test_conjugate.py::test_each_conjugate_update_returns_the_closed_form_posterior_as_a_named_object
 
   - id: BA-2
     text: >
@@ -51,7 +50,6 @@ needs:
     proofs:
       - "test:tests/test_diagnostics.py::test_one_check_reports_rhat_ess_and_divergences_and_refuses_when_any_fails"
       - "test:tests/test_diagnostics.py::test_matches_arviz_on_a_fixed_ar1_sample"
-      - test:tests/test_diagnostics.py::test_one_check_reports_rhat_ess_and_divergences_and_refuses_when_any_fails
 
   - id: BA-6
     text: >

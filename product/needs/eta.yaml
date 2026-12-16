@@ -12,7 +12,6 @@ needs:
     must: true
     proofs:
       - "test:tests/test_eta.py::test_fit_learns_duration_from_input_parameters"
-      - test:tests/test_eta.py::test_fit_learns_duration_from_input_parameters
 
   - id: ET-2
     text: >
@@ -23,7 +22,6 @@ needs:
     must: true
     proofs:
       - "test:tests/test_eta.py::test_predicted_duration_has_a_credible_interval_that_covers_new_runs"
-      - test:tests/test_eta.py::test_predicted_duration_has_a_credible_interval_that_covers_new_runs
 
   - id: ET-3
     text: >
