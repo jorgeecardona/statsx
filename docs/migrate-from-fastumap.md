@@ -78,8 +78,8 @@ again after the switch.
 
 ## Speed and memory
 
-For k-means on many rows, call `minibatch_kmeans`. `fastumap` is still faster for HDBSCAN and the
-elbow on all 1024 columns, and for k-means after `pca`.
+For k-means on many rows, call `minibatch_kmeans`. On 4 threads, `fastumap` is still faster for
+HDBSCAN and the elbow on all 1024 columns, and for k-means after `pca`.
 
 | Call, 1024 columns, 4 threads | fastumap | statsx |
 |---|---|---|
@@ -106,8 +106,36 @@ The calls do not do the same work:
 - elbow: `elbow_k` starts k-means 5 times for each k, `fastumap` once. `n_init=1` took 4.3 s
   against 6.7 s for `fastumap` on a busier machine, and picked k=7 where the others picked 8.
 
-With half a CPU, UMAP on 5,000 rows took 37 to 45 s in `statsx` 0.1.77 and 47 s in `fastumap`
-(2026-11-26).
+### 5,000 rows on half a CPU
+
+| Call, 1024 columns, 5,000 rows | fastumap | statsx |
+|---|---|---|
+| UMAP | 88 s | 28 s |
+| HDBSCAN | 33 s | 17 s |
+| elbow, k up to 10 | 10 s | 15 s |
+| k-means (k=40) | 5.2 s | 1.1 s |
+| PCA to 16, then HDBSCAN | 164 s | 148 s |
+| PCA to 16, then k-means (k=40) | 137 s | 160 s |
+
+Measured on 2026-12-16 under `systemd-run -p CPUQuota=50%` with the default threads of each
+library. Peak memory was 0.3 GB or less in every call. On half a CPU, do not add `pca` for speed:
+in both libraries it made the calls slower. The cause is not checked.
+
+### 1,000,000 rows
+
+| Call, 1024 columns, 4 threads | fastumap | statsx |
+|---|---|---|
+| mini-batch k-means (k=40) | out of memory | 11 s, 4.2 GB |
+| k-means (k=40) | out of memory | 24 min, 4.2 GB |
+| PCA to 16, then k-means (k=40) | out of memory | 128 s, 12 GB |
+| elbow, k up to 10 | 31 s, 12 GB | not finished after 30 min |
+
+Measured on 2026-12-16 and 17 with a 14 GB memory limit and no swap. The data alone are 4 GB.
+"Out of memory" means the process was killed at that limit; a larger machine may finish it.
+
+- `kmeans` of `statsx` stopped at its limit of 300 iterations, on a loaded machine.
+- `fastumap` picks k for the elbow from a sample of 20,000 rows. `elbow_k` reads every row.
+- UMAP, HDBSCAN, and PCA then HDBSCAN are not measured at this size.
 
 ## Planned
 
