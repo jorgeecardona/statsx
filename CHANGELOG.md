@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `elbow_k(x, max_samples=...)` runs k-means on a sample of the rows, so the elbow of many rows
+  finishes sooner. `ElbowResult.n_samples` says how many rows were used. The default still uses
+  every row.
 - `docs/methods/embedding.md` says why a refresh keeps more neighbours than a cold fit: the step size, not
   the second pass or the start. It gives the neighbours kept in six shapes, the drift of a chain of up to
   10 refreshes, and the result for a PCA start, from `scripts/umap_cold_vs_refresh.py`. No default changed.

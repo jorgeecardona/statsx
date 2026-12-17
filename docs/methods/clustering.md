@@ -235,6 +235,20 @@ largest difference. `is_knee` says that the algorithm's threshold declares a kne
 peak, the difference falls by more than `sensitivity / (number of candidates - 1)` before it rises
 again.
 
+Every row is used unless you give `max_samples`. On many rows, give it to make the fits use a
+sample of that size, drawn by `seed`. `n_samples` records how many rows were used:
+
+```python
+sampled = elbow_k(x, 8, seed=0, max_samples=90)
+print(sampled.k, sampled.n_samples)
+```
+
+```text
+3 90
+```
+
+A small cluster can be missing from a sample, so `k` can differ from the `k` of every row.
+
 An elbow cannot tell you that there are no clusters. It never answers 1, and the curve of uniform
 data bends too. Here the elbow picks a `k` for uniform noise, and the gap statistic answers 1:
 

@@ -61,8 +61,9 @@ again after the switch.
   unit rows, so its numbers are larger.
 - `eps` has no default in `dbscan`. Use `k_distances` to choose it.
 - `choose_k` means another thing: in `statsx` it is the gap statistic. The elbow is `elbow_k`.
-  It takes no `max_samples`: sample the rows first if you need to. If you use the gap statistic,
-  read `decision_margin`: on embeddings the curve can be flat.
+  `fastumap` samples 20,000 rows by itself; `elbow_k` uses every row unless you give
+  `max_samples`. If you use the gap statistic, read `decision_margin`: on embeddings the curve
+  can be flat.
 - `init`: the step size starts at 0.1, not 1.0, so rows move less than in `fastumap` at its
   default. `init` is never written to. It needs one position for every row. See
   [Refresh a map](methods/embedding.md#refresh-a-map).

@@ -305,6 +305,32 @@ def test_the_elbow_checks_its_input() -> None:
         elbow_k(repeated, 6)
 
 
+def test_the_elbow_uses_every_row_unless_a_sample_size_is_given() -> None:
+    x = _planted(4)
+    every = elbow_k(x, 9, seed=3)
+    assert every.n_samples == len(x)
+    for size in (len(x), len(x) + 1):
+        same = elbow_k(x, 9, seed=3, max_samples=size)
+        assert same.n_samples == len(x)
+        assert np.array_equal(same.inertia, every.inertia)
+
+
+def test_the_elbow_of_a_sample_is_the_elbow_of_the_sampled_rows_and_states_its_size() -> None:
+    x = _planted(4)
+    size = len(x) // 2
+    result = elbow_k(x, 9, seed=3, max_samples=size)
+    rows = np.sort(np.random.default_rng(3).choice(len(x), size, replace=False))
+    direct = elbow_k(x[rows], 9, seed=3)
+    assert result.n_samples == size
+    assert result.k == direct.k == 4
+    assert np.array_equal(result.inertia, direct.inertia)
+
+
+def test_the_elbow_refuses_a_sample_smaller_than_k_max() -> None:
+    with pytest.raises(ValueError, match="max_samples"):
+        elbow_k(_planted(3), 9, max_samples=8)
+
+
 def _cosine_objective(x: F64, labels: npt.NDArray[np.int64], k: int) -> float:
     """Sum of 1 - cos to the unit mean of each cluster: the objective of spherical k-means."""
     unit = x / np.sqrt((x * x).sum(axis=1))[:, None]

@@ -775,6 +775,8 @@ class ElbowResult:
             less reliable. Raise ``n_init``.
         scale: ``"log"`` or ``"linear"``: what the curve was measured on.
         sensitivity: The ``S`` of the Kneedle threshold.
+        n_samples: Rows the fits used: ``max_samples`` when it was below the number of rows, else
+            every row. ``inertia`` is the sum over these rows.
     """
 
     ks: tuple[int, ...]
@@ -786,6 +788,7 @@ class ElbowResult:
     inertia_rises: int
     scale: ElbowScale
     sensitivity: float
+    n_samples: int
 
 
 def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
@@ -799,6 +802,7 @@ def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
     sensitivity: float = 1.0,
     seed: int = 0,
     threads: int | None = None,
+    max_samples: int | None = None,
 ) -> ElbowResult:
     """Return the elbow of the k-means inertia over ``k = k_min .. k_max``.
 
@@ -815,7 +819,12 @@ def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
     clusters at all.
 
     ``kmeans(x, result.k, metric=metric, n_init=n_init, seed=seed)`` gives the fit behind the
-    chosen k.
+    chosen k when every row was used.
+
+    With ``max_samples`` below the number of rows, the fits use that many rows, drawn without
+    replacement by ``seed`` and kept in their order. The other rows are not read or checked. The
+    result records the number in ``n_samples``. A small or rare cluster can be missing from the
+    sample, so the chosen k can differ from the k of every row.
 
     Args:
         x: The points, shape (n, d), finite.
@@ -825,15 +834,21 @@ def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
         n_init: k-means runs per candidate.
         scale: ``"log"`` or ``"linear"``.
         sensitivity: ``S`` of the Kneedle threshold, at least 0.
-        seed: Seed of k-means.
+        seed: Seed of the sample and of k-means.
         threads: Worker threads, as in ``kmeans``.
+        max_samples: Largest number of rows the fits use. None uses every row.
 
     Raises:
         ValueError: If ``x`` is not a finite (n, d) array, the range holds fewer than 3
-            candidates or goes outside [1, n], ``scale`` is unknown, a fit with ``scale="log"``
-            has inertia 0, or the inertia is the same for every k.
+            candidates or goes outside [1, n], ``max_samples`` is below ``k_max``, ``scale`` is
+            unknown, a fit with ``scale="log"`` has inertia 0, or the inertia is the same for
+            every k.
     """
     check_metric(metric)
+    if max_samples is not None:
+        if max_samples < k_max:
+            raise ValueError(f"max_samples must be at least k_max = {k_max}, got {max_samples}")
+        x = _sample_rows(x, max_samples, seed)
     a = as_points(x)
     if not (k_min >= 1 and k_min + _MIN_CURVE - 1 <= k_max <= a.shape[0]):
         raise ValueError(
@@ -865,7 +880,17 @@ def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
         inertia_rises=int(np.count_nonzero(np.diff(inertia) > 0)),
         scale=scale,
         sensitivity=sensitivity,
+        n_samples=a.shape[0],
     )
+
+
+def _sample_rows(x: npt.ArrayLike, size: int, seed: int) -> npt.ArrayLike:
+    """Return ``size`` rows of a 2-D ``x`` in their order, or ``x`` when it has no more rows."""
+    a = np.asarray(x)
+    if a.ndim != 2 or a.shape[0] <= size:  # noqa: PLR2004 (as_points refuses other shapes)
+        return a
+    rows = np.random.default_rng(seed).choice(a.shape[0], size, replace=False)
+    return a[np.sort(rows)]
 
 
 CovarianceKind = Literal["full", "diag", "spherical"]

@@ -2292,3 +2292,16 @@ decisions:
     distances everywhere: 1,024 columns 5,000 rows 1.78 to 0.71 s, 20,000 rows 27.4 to 12.2 s, 40,000
     rows 109 to 61 s; 256 columns 20,000 rows 7.4 to 4.7 s; 16 and 2 columns 50,000 rows about 8%
     slower.'
+
+- id: D-86
+  text: 'elbow_k(max_samples=m) runs the k-means fits on m rows drawn without replacement by seed,
+    in their order, and records the count in ElbowResult.n_samples. The default, None, uses every
+    row. The rows are drawn before they are converted to float64, so the other rows are not copied
+    and not checked for finiteness.'
+  needs:
+  - MG-5
+  alternatives:
+  - 'A default of 20,000 rows, as fastumap: not used; a result would change without a request, and a
+    small cluster can be missing from a sample.'
+  - 'The name sample_size, as scikit-learn silhouette_score: not used; sample_size_* in statsx.design
+    computes the sample size of a power analysis.'
