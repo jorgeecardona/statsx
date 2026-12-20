@@ -1,5 +1,6 @@
 import math
 import warnings
+from collections.abc import Sequence
 from statistics import NormalDist
 
 import numpy as np
@@ -72,11 +73,14 @@ def _counts(first: TwoTests, second: TwoTests) -> Floats:
     return np.array([first.cells(), second.cells()], dtype=np.float64)
 
 
+def _table(counts: Sequence[int] | npt.NDArray[np.int64]) -> TwoTests:
+    both_positive, first_only, second_only, both_negative = (int(c) for c in counts)
+    return TwoTests(both_positive, first_only, second_only, both_negative)
+
+
 def _sample(theta: Floats, people: tuple[int, int], rng: np.random.Generator) -> list[TwoTests]:
     chances = _cell_chances(theta)
-    return [
-        TwoTests(*(int(c) for c in rng.multinomial(n, chances[g]))) for g, n in enumerate(people)
-    ]
+    return [_table(rng.multinomial(n, chances[g])) for g, n in enumerate(people)]
 
 
 # --- Rogan-Gladen ---------------------------------------------------------------------------
@@ -419,7 +423,7 @@ def test_expected_counts_give_back_the_parameters_exactly() -> None:
     truth = np.array([0.9, 0.8, 0.7, 0.9, 0.2, 0.5])
     expected = _cell_chances(truth) * 10_000
     assert expected == pytest.approx(np.round(expected), abs=1e-9)
-    tables = [TwoTests(*(round(float(c)) for c in row)) for row in expected]
+    tables = [_table([round(float(c)) for c in row]) for row in expected]
     assert _values(hui_walter(*tables)) == pytest.approx(truth, abs=1e-10)
 
 
