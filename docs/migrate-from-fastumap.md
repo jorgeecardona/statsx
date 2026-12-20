@@ -1,5 +1,7 @@
 # Move from fastumap to statsx
 
+`fastumap` is deprecated. This page is kept for people who still move from it.
+
 Use this page to see which `fastumap` calls have a replacement in `statsx` today. `statsx` will
 replace `fastumap`. `fastumap` will be archived when the rows marked "planned" are done.
 

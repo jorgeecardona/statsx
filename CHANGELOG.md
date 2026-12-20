@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+What is in 0.2:
+
+- Every fit, test and check has an `assumption` field that says what the number rests on.
+- Checks that look for what contradicts the assumption: `TrendFit.predictive_check`,
+  `DurationModel.check`, and `normality` on the paired tests. `anomaly_scores` refuses to flag when its
+  errors are not white.
+- `anomaly_scores`: flags from a local-level or local-trend filter at a stated false-alarm rate.
+- Methods for trends, durations and Bayes: see the lists below.
+- `pca` and `elbow_k` read a float32 array without copying it, and a page that compares the speed and
+  memory with `fastumap`.
+
 ### Fixed
 
 - `adjust`: `rejected` now follows the step procedure on the raw p-values with an exact comparison, so a

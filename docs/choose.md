@@ -3,7 +3,8 @@
 Find your situation in the first column. The last column is the page to read.
 
 Every method assumes something about your data that the library cannot check. Read the page before
-you trust a number.
+you trust a number. Every result also has an `assumption` field and, for the main fits and tests, a
+check. See [Every result shows its assumption](recipes/read-the-assumption.md).
 
 ## Forecast and explain a count series
 
