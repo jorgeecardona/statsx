@@ -230,3 +230,14 @@ needs:
       - "test:tests/test_trend_exposure.py::test_the_forecast_needs_the_future_exposure_and_scales_with_it"
       - "test:tests/test_trend_exposure.py::test_exposure_must_be_positive_finite_and_one_per_month"
       - "test:tests/test_trend_exposure.py::test_rates_divide_each_column_by_its_own_exposure"
+  - id: TS-20
+    text: When the caller's count series comes from records that a classifier or a review
+      step can miss or wrongly add, they can fit the trend of the true count with a
+      detection probability and a false-positive rate that change at dates the caller
+      gives, and be told how much of each rate comes from the data and how much from
+      the caller's prior, because without those dates and a prior the true count and
+      the detection probability cannot be told apart.
+    sources:
+    - kind: secondary
+      who: consumer-project agent (pasted by Jorge)
+      date: '2026-12-20'
