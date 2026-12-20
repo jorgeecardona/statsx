@@ -86,6 +86,7 @@ nav:
       - Spending a budget over arms: methods/arms.md
       - Distributions and goodness of fit: methods/distributions.md
       - Beta, t and chi-square functions: methods/special.md
+      - Flag an unusual observation at a stated false-alarm rate: methods/filtering.md
       - Drift between two samples: methods/drift.md
       - Compare models on one scale: methods/model-comparison.md
       - Rank systems from pairwise results: methods/pairwise.md

@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `anomaly_scores` in the new module `statsx.filtering` scores each value of a series by its standardised
+  one-step error from a Gaussian local-level or local-trend filter (variances you state, exact diffuse
+  start, missing values skipped) and flags the values beyond a false-alarm rate you state. It first
+  checks that the errors are white (Ljung and Box) and have variance 1, and raises `FilterCheckError`
+  when they do not, because serial correlation inflates false alarms. It is not a medical device.
 - `elbow_k(x, max_samples=...)` runs k-means on a sample of the rows, so the elbow of many rows
   finishes sooner. `ElbowResult.n_samples` says how many rows were used. The default still uses
   every row.

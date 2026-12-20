@@ -2305,3 +2305,30 @@ decisions:
     small cluster can be missing from a sample.'
   - 'The name sample_size, as scikit-learn silhouette_score: not used; sample_size_* in statsx.design
     computes the sample size of a power analysis.'
+
+- id: D-87
+  text: 'statsx.filtering.anomaly_scores(y, false_alarm_rate=, observation_variance=, level_variance=,
+    slope_variance=None) filters a series with the local level model (or the local linear trend when
+    slope_variance is given) with the variances the caller states, from an exact diffuse start
+    (Durbin and Koopman 2012, chapters 2, 4 and 5), and returns the one-step prediction error divided
+    by its standard deviation. An error is flagged beyond the standard normal quantile of the stated
+    per-observation rate, two-sided or one-sided. Before it returns, the errors of the first train
+    observations pass two tests at check_level (default 0.01): Ljung and Box (1978) on min(10, n/5)
+    lags with df equal to the lags, because the variances are stated and not estimated, and a
+    two-sided chi-square test of their sum of squares against n. A failed test raises
+    FilterCheckError with the numbers and a reason; require=False returns the flags with the failed
+    check. The first d observations (1 or 2) have no error and must not be missing; a later NaN is
+    skipped.'
+  needs:
+  - FL-2
+  alternatives:
+  - 'Estimate the variances by maximum likelihood: not written; it is FL-3, and then the degrees of
+    freedom of the Ljung-Box test drop by the number estimated.'
+  - 'Check whiteness only: not used; errors that are white with the wrong variance give the wrong
+    false-alarm rate too.'
+  - 'A leading missing value: not allowed yet; the exact diffuse recursion with a gap is not written.'
+  - 'A default false-alarm rate: not given; the caller states it.'
+  consequences: 'On 20,000 observations from the model, 1% flagged within 4 binomial standard errors
+    and both checks passed. On a series that follows an AR(1) with coefficient 0.9, 2.4% were flagged
+    at a stated 1% and the call raised. With variances 4 times too small the whiteness check passed,
+    the scale check failed, and 20% were flagged.'

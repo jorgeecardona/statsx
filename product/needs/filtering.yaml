@@ -16,6 +16,12 @@ needs:
   - kind: assumption
     who: claude-sonnet-5-5 (pm)
     date: '2026-12-20'
+  proofs:
+  - test:tests/test_filtering.py::test_the_errors_of_a_local_level_are_the_whitened_differences
+  - test:tests/test_filtering.py::test_the_errors_of_a_local_trend_are_the_whitened_second_differences
+  - test:tests/test_filtering.py::test_a_model_that_is_right_flags_the_stated_rate_of_the_observations
+  - test:tests/test_filtering.py::test_correlated_errors_are_refused_and_their_flags_are_not_trusted
+  - test:tests/test_filtering.py::test_variances_that_are_too_small_fail_the_scale_check_and_not_the_whiteness_check
 - id: FL-3
   text: When the caller does not know the noise levels of a state-space model, they
     can estimate them by maximum likelihood, with an exact diffuse start for the state.

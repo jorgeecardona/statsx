@@ -212,6 +212,12 @@ Every public function and class, with its docstring.
     options:
       heading_level: 3
 
+## statsx.filtering
+
+::: statsx.filtering
+    options:
+      heading_level: 3
+
 ## statsx.special
 
 ::: statsx.special
