@@ -23,7 +23,9 @@ import numpy as np
 import numpy.typing as npt
 
 from statsx import _accel
+from statsx.goodness import NORMALITY_MIN_N, NormalityCheck, normality_check
 from statsx.result import Estimate, Interval
+from statsx.special import norm_sf, t_sf
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +42,48 @@ class DurationPrior:
     coef_sd: float = 10.0
     noise_shape: float = 2.0
     noise_scale: float = 0.5
+
+
+MIN_CHECKED_RUNS = 5
+NORMALITY_MIN_RUNS = NORMALITY_MIN_N
+"""The fewest past runs ``DurationModel.check`` accepts."""
+
+
+@dataclass(frozen=True, slots=True)
+class DurationCheck:
+    """Where the past runs contradict the duration model.
+
+    The residuals are the studentised residuals of ``log(duration)`` in the order of the runs:
+    the distance of each run from the fit in standard deviations, with the leverage of the run
+    taken out. A residual of 3 is a run three standard deviations from what the model gives.
+
+    Args:
+        residuals: One studentised residual per past run.
+        max_abs_residual: The largest absolute residual.
+        tails_p_value: The chance of a residual that large in ``n`` runs, from the t distribution
+            of the model, with a Bonferroni factor ``n``. Small means a run the model does not
+            expect.
+        lag1: The correlation of each residual with the one before it.
+        serial_p_value: The two-sided p-value of ``lag1`` (normal, with variance ``1 / n``). Small
+            means runs follow their predecessors, for example a machine that got slower.
+        normality: The D'Agostino-Pearson test of the residuals; None with fewer than 20 runs.
+        level: A check fails when its p-value is below this.
+        reasons: One sentence for each failed check; empty when all passed.
+    """
+
+    residuals: npt.NDArray[np.float64] = field(repr=False)
+    max_abs_residual: float
+    tails_p_value: float
+    lag1: float
+    serial_p_value: float
+    normality: NormalityCheck | None
+    level: float
+    reasons: tuple[str, ...]
+
+    @property
+    def passed(self) -> bool:
+        """Return True when no check failed. It does not show the model is right."""
+        return not self.reasons
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +148,51 @@ class DurationModel:
             np.vstack([self.design, row]),
             np.append(self.log_durations, math.log(duration)),
         )
+
+    def check(self, *, level: float = 0.01) -> DurationCheck:
+        """Return where the past runs contradict the model (AS-1).
+
+        Three checks on the studentised residuals of ``log(duration)``, each failing below
+        ``level``: one run far from the fit (the tails of the noise), residuals that follow each
+        other in the order of the runs (the noise is not independent), and a non-normal shape (the
+        interval of ``predict`` assumes a normal noise). A check that passes does not show the
+        model is right: with few runs only a large departure is found.
+
+        Raises:
+            ValueError: If ``level`` is out of (0, 1), or there are fewer than
+                ``MIN_CHECKED_RUNS`` runs.
+        """
+        if not 0.0 < level < 1.0:
+            raise ValueError(f"level must be in (0, 1), got {level}")
+        n = int(self.log_durations.size)
+        if n < MIN_CHECKED_RUNS:
+            raise ValueError(f"need at least {MIN_CHECKED_RUNS} past runs, got {n}")
+        fit_error = self.log_durations - self.design @ self.coef_mean
+        leverage = np.einsum("ij,jk,ik->i", self.design, self.coef_cov, self.design)
+        spread = math.sqrt(self.noise_rate / (self.noise_shape - 1.0))
+        r = fit_error / (spread * np.sqrt(np.maximum(1.0 - leverage, 1e-12)))
+        largest = float(np.abs(r).max())
+        tails = min(1.0, n * 2.0 * float(t_sf(largest, 2.0 * self.noise_shape)))
+        lag1 = float(r[1:] @ r[:-1] / (r @ r))
+        serial = float(2.0 * norm_sf(abs(lag1) * math.sqrt(n)))
+        shape = normality_check(r, level=level) if n >= NORMALITY_MIN_RUNS else None
+        reasons: list[str] = []
+        if tails < level:
+            reasons.append(
+                f"one run is {largest:.1f} standard deviations from the fit (p = {tails:.2g}): "
+                "a run the model does not expect, or noise with heavier tails"
+            )
+        if serial < level:
+            reasons.append(
+                f"runs follow their predecessors (lag-1 correlation {lag1:.2f}, p = "
+                f"{serial:.2g}): the noise is not independent, so the interval is too narrow"
+            )
+        if shape is not None and not shape.passed:
+            reasons.append(
+                f"the residuals are not normal (p = {shape.p_value:.2g}, skewness "
+                f"{shape.skewness:.2f}): the interval assumes normal noise"
+            )
+        return DurationCheck(r, largest, tails, lag1, serial, shape, level, tuple(reasons))
 
     def _row(self, params: Mapping[str, float]) -> npt.NDArray[np.float64]:
         if not self.parameters:

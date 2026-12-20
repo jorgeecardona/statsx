@@ -57,10 +57,22 @@ parameters are finite and not negative, each column has one value for each run, 
 past run, `elapsed` is above 0, `fraction` is strictly between 0 and 1, and a checkpoint report that is
 not usable is skipped (it needs 0 < elapsed < duration and 0 < fraction < 1).
 
+`DurationModel.check()` looks at the past runs for what contradicts the model (AS-1). It returns the
+studentised residuals of the log duration and three checks, each failing below `level` (0.01):
+
+- One run far from the fit: the largest residual, with a Bonferroni factor for the number of runs.
+- Runs that follow their predecessors: the lag-1 correlation of the residuals, with a normal p-value
+  (variance \(1/n\)). A machine that slows down over the day fails this one, and the interval of
+  `predict` is then too narrow.
+- A shape that is not normal: the D'Agostino-Pearson test, with 20 or more runs.
+
+`check().reasons` has one sentence for each failed check, and `check().passed` is True when it is
+empty. A check that passes does not show the model is right.
+
 Not checked:
 
-- That the log-linear form fits your task. A task with a fixed set-up cost and a size-dependent part is
-  not a power of the size.
+- That the log-linear form fits your task, beyond the three checks above. A task with a fixed set-up
+  cost and a size-dependent part is not a power of the size.
 - That a new run is inside the range of the past runs. A prediction outside it is an extrapolation, and
   the interval does not widen for that beyond what the model says.
 - That the machine is the same. Durations from two different machines in one fit mix two models.
@@ -120,6 +132,8 @@ guess, 41, is too low because the task lags at first.
 - The estimate from progress beats the constant-rate guess and covers the truth. Its interval narrows as
   the task progresses. The same seed gives the same interval.
 - Unusable reports are skipped and bad input is refused.
+- `check()` passes clean runs, finds one run six times too long, and finds a drifting machine. Its
+  residuals equal the textbook studentised residuals, and it refuses fewer than 5 runs.
 
 ## References
 

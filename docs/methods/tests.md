@@ -124,6 +124,12 @@ Checked: paired arrays are non-empty, finite and of one length; right-or-wrong a
 group has at least 2 finite observations and the data have spread; `alpha` is in range; the margin
 contains 0; p-values are numbers in [0, 1]; the method is one of the three.
 
+`paired_t_test` and `tost(..., paired=True)` also test the shape of the differences (AS-1). With 20 or more
+pairs, `result.normality` holds the D'Agostino-Pearson test of \(d = a - b\): the statistic, the p-value, the
+skewness and the excess kurtosis, and `passed`. It is None with fewer pairs. A small p-value says the
+differences are skewed or heavy-tailed, so the t p-value is not to be read as exact. Use `sign_test` or
+`wilcoxon` then. A pass does not show normality: 20 pairs find only a large departure.
+
 Not checked:
 
 - That the items are independent.
@@ -192,6 +198,8 @@ p-value above the threshold. Use `storey` with many tests.
 - `paired_t_test` matches `scipy.stats.ttest_1samp` (statistic, p-value for the three alternatives, and the
   interval) to a relative 1e-10, and a p-value of 1.6e-61 to 1e-9. With 2 and 3 pairs it equals the closed
   forms of the t tail. Swapping `a` and `b` gives the same two-sided p-value.
+- `normality_check` equals `scipy.stats.normaltest` (statistic and p-value) to a relative 1e-9. The paired
+  t test and paired TOST carry it for skewed differences and give None below 20 pairs.
 - TOST is the same as the \(1 - 2\alpha\) interval lying inside the margin, and the error rate at the
   edge of the margin is at most `alpha`.
 - One margin gives the TOST test and the ROPE probability.
@@ -205,6 +213,8 @@ p-value above the threshold. Use `storey` with many tests.
 
 ## References
 
+- D'Agostino, R., and Pearson, E. S. (1973). Tests for departure from normality. *Biometrika* 60(3):613-622.
+  <https://doi.org/10.1093/biomet/60.3.613>
 - McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or
   percentages. *Psychometrika* 12(2):153-157. <https://doi.org/10.1007/BF02295996>
 - Edwards, A. L. (1948). Note on the "correction for continuity" in testing the significance of the

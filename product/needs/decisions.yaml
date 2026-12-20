@@ -2353,3 +2353,21 @@ decisions:
   consequences: 'pca of 100,000 x 128 float32 rows and elbow_k up to k = 4 added less than half the size of
     the data to the peak memory (a float64 copy adds twice), and both equal their float64 copies bit for
     bit.'
+
+- id: D-89
+  text: 'AS-1: the data-contradicts check of a result is a method or a field of that result. DurationModel.check
+    returns DurationCheck (studentised residuals of log duration, a Bonferroni tail check, the lag-1
+    correlation with a normal p-value of variance 1/n, and the D''Agostino-Pearson test from 20 runs; the
+    fewest runs is 5). PairedTTest and EquivalenceTest (paired) carry a normality field, the
+    D''Agostino-Pearson test of the differences, None below 20 pairs. normality_check is in statsx.goodness and
+    equals scipy.stats.normaltest. The name D''Agostino-Pearson is the one of the literature; kmeans is out of
+    AS-1 (pm).'
+  needs:
+  - AS-1
+  alternatives:
+  - 'Jarque-Bera: not used; its chi-square limit is poor below 100 values, and D''Agostino-Pearson uses the
+    exact moments of the skewness and the kurtosis.'
+  - 'Shapiro-Wilk: not used; it needs tables or a long approximation for the p-value, and scipy gives no exact
+    form we can check bit for bit.'
+  consequences: 'A caller reads result.normality.passed, or model.check().reasons, before it trusts a
+    p-value or an interval.'

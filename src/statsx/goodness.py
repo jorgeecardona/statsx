@@ -42,6 +42,16 @@ References:
     distributions on the line. *Theory of Probability and its Applications* 18(4):784-786.
     https://doi.org/10.1137/1118101.
 
+    D'Agostino, R. B. (1970). Transformation to normality of the null distribution of g1.
+    *Biometrika* 57(3):679-681. https://doi.org/10.1093/biomet/57.3.679.
+
+    Anscombe, F. J., & Glynn, W. J. (1983). Distribution of the kurtosis statistic b2 for normal
+    samples. *Biometrika* 70(1):227-234. https://doi.org/10.1093/biomet/70.1.227.
+
+    D'Agostino, R., & Pearson, E. S. (1973). Tests for departure from normality. Empirical results
+    for the distributions of b2 and sqrt(b1). *Biometrika* 60(3):613-622.
+    https://doi.org/10.1093/biomet/60.3.613.
+
     Levin, D. A., Peres, Y., & Wilmer, E. L. *Markov Chains and Mixing Times*, proposition 4.2
     (total variation distance as half the sum of absolute differences). American Mathematical
     Society.
@@ -109,6 +119,111 @@ class GoodnessOfFit:
     n_to_reject: float
     alpha: float
     assumption: str
+
+
+NORMALITY_MIN_N = 20
+"""The fewest values ``normality_check`` accepts: the kurtosis test of Anscombe and Glynn needs 20."""
+
+
+@dataclass(frozen=True, slots=True)
+class NormalityCheck:
+    """The D'Agostino-Pearson test that values come from a normal distribution.
+
+    Args:
+        statistic: K^2, the sum of the squares of the skewness and kurtosis z-scores. It is
+            chi-square with 2 degrees of freedom when the values are normal.
+        p_value: The probability of a K^2 at least this large for normal values.
+        skewness: The sample skewness, ``m3 / m2^1.5``.
+        excess_kurtosis: The sample kurtosis ``m4 / m2^2`` minus 3.
+        n: Number of values.
+        level: The check fails when ``p_value`` is below this.
+        passed: True when ``p_value`` is at least ``level``. Passing does not show the values are
+            normal: with few values the test finds only large departures.
+    """
+
+    statistic: float
+    p_value: float
+    skewness: float
+    excess_kurtosis: float
+    n: int
+    level: float
+    passed: bool
+
+
+def _skew_z(skew: float, n: int) -> float:
+    y = skew * math.sqrt((n + 1.0) * (n + 3.0) / (6.0 * (n - 2.0)))
+    beta2 = (
+        3.0
+        * (n * n + 27.0 * n - 70.0)
+        * (n + 1.0)
+        * (n + 3.0)
+        / ((n - 2.0) * (n + 5.0) * (n + 7.0) * (n + 9.0))
+    )
+    w2 = math.sqrt(2.0 * (beta2 - 1.0)) - 1.0
+    delta = 1.0 / math.sqrt(0.5 * math.log(w2))
+    alpha = math.sqrt(2.0 / (w2 - 1.0))
+    y = 1.0 if y == 0.0 else y
+    return delta * math.asinh(y / alpha)
+
+
+def _kurtosis_z(kurt: float, n: int) -> float:
+    mean = 3.0 * (n - 1.0) / (n + 1.0)
+    var = 24.0 * n * (n - 2.0) * (n - 3.0) / ((n + 1.0) ** 2 * (n + 3.0) * (n + 5.0))
+    x = (kurt - mean) / math.sqrt(var)
+    root = (
+        6.0
+        * (n * n - 5.0 * n + 2.0)
+        / ((n + 7.0) * (n + 9.0))
+        * math.sqrt(6.0 * (n + 3.0) * (n + 5.0) / (n * (n - 2.0) * (n - 3.0)))
+    )
+    a = 6.0 + 8.0 / root * (2.0 / root + math.sqrt(1.0 + 4.0 / root**2))
+    term1 = 1.0 - 2.0 / (9.0 * a)
+    denominator = 1.0 + x * math.sqrt(2.0 / (a - 4.0))
+    if denominator == 0.0:
+        return math.nan
+    term2 = math.copysign(((1.0 - 2.0 / a) / abs(denominator)) ** (1.0 / 3.0), denominator)
+    return (term1 - term2) / math.sqrt(2.0 / (9.0 * a))
+
+
+def normality_check(values: npt.ArrayLike, *, level: float = 0.01) -> NormalityCheck:
+    """Test whether ``values`` come from a normal distribution (D'Agostino and Pearson 1973).
+
+    The statistic adds the squared z-score of the skewness (D'Agostino 1970) and of the kurtosis
+    (Anscombe and Glynn 1983). Under normality it is chi-square with 2 degrees of freedom, whose
+    survival function is ``exp(-K^2 / 2)``. The test is for the shape of the values, not for
+    their mean or spread. It needs at least ``NORMALITY_MIN_N`` (20) values: with fewer it says
+    nothing, and the function raises.
+
+    A normal test passed is not a proof of normality. With 20 values it finds only a large
+    skew or a heavy tail. A significant test with very many values can come from a departure
+    too small to matter for a t test.
+
+    Args:
+        values: The values, finite.
+        level: The check fails when the p-value is below this, in (0, 1).
+
+    Raises:
+        ValueError: If there are fewer than 20 values, a value is not finite, all values are
+            equal, or ``level`` is out of range.
+    """
+    if not 0.0 < level < 1.0:
+        raise ValueError(f"level must be in (0, 1), got {level}")
+    x = np.asarray(values, dtype=np.float64).ravel()
+    n = int(x.size)
+    if n < NORMALITY_MIN_N:
+        raise ValueError(f"need at least {NORMALITY_MIN_N} values, got {n}")
+    if not np.all(np.isfinite(x)):
+        raise ValueError("values must be finite")
+    c = x - x.mean()
+    m2 = float(np.mean(c**2))
+    if not m2 > 0.0:
+        raise ValueError("all values are equal")
+    skew = float(np.mean(c**3)) / m2**1.5
+    kurt = float(np.mean(c**4)) / m2**2
+    z_skew, z_kurt = _skew_z(skew, n), _kurtosis_z(kurt, n)
+    k2 = z_skew**2 + z_kurt**2
+    p = math.exp(-0.5 * k2)
+    return NormalityCheck(k2, p, skew, kurt - 3.0, n, level, p >= level)
 
 
 def _shares(values: npt.ArrayLike, name: str) -> npt.NDArray[np.float64]:

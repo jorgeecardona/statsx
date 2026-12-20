@@ -57,7 +57,7 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -68,6 +68,7 @@ from statsx._ranks import midranks
 from statsx.bootstrap import IID, IntervalMethod, bootstrap
 from statsx.conjugate import Dirichlet
 from statsx.errors import UnfittableInput
+from statsx.goodness import NORMALITY_MIN_N, NormalityCheck, normality_check
 from statsx.result import Estimate, Interval
 from statsx.special import t_ppf, t_sf
 
@@ -258,11 +259,15 @@ class PairedTTest(PairedTest):
             ``"less"``.
         alternative: ``"two-sided"``, ``"greater"`` (the mean of ``a - b`` is above 0) or
             ``"less"``.
+        normality: The D'Agostino-Pearson test of the differences (AS-1), or None with fewer than
+            20 pairs or when the differences have no skew to test. The t test assumes about normal
+            differences; read ``normality.passed`` before you trust a small p-value from few pairs.
     """
 
     df: float
     difference: Estimate
     alternative: Literal["two-sided", "greater", "less"]
+    normality: NormalityCheck | None = field(default=None, repr=False)
 
 
 def paired_t_test(
@@ -334,6 +339,7 @@ def paired_t_test(
         df=df,
         difference=Estimate(mean, interval, n, assumption),
         alternative=alternative,
+        normality=normality_check(d) if n >= NORMALITY_MIN_N else None,
     )
 
 

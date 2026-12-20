@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `DurationModel.check()`: the studentised residuals of the log duration and three checks, one run far
+  from the fit, runs that follow their predecessors, and a non-normal shape. `paired_t_test` and
+  `tost(..., paired=True)` carry `normality`, the D'Agostino-Pearson test of the differences from 20
+  pairs. The new function `normality_check` is in `statsx.goodness`.
 - Every fit and every test or check in `statsx` has an `assumption` field with the assumption it rests on,
   for example `KMeansFit.assumption`, `TrendFit.assumption` and `DurationModel.assumption`. It is the last
   field and has a default, so code that builds these classes keeps working.

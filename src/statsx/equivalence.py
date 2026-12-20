@@ -36,12 +36,13 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
 
 from statsx import _accel
+from statsx.goodness import NORMALITY_MIN_N, NormalityCheck, normality_check
 from statsx.result import Estimate, Interval
 
 
@@ -108,6 +109,8 @@ class EquivalenceTest:
             below ``margin.low``. Small when the difference is clearly above the lower margin.
         p_upper: The p-value of the one-sided test of the null that the mean difference is at or
             above ``margin.high``. Small when the difference is clearly below the upper margin.
+        normality: With ``paired=True`` and 20 or more pairs, the D'Agostino-Pearson test of the
+            differences (AS-1); otherwise None. The test assumes about normal differences.
     """
 
     equivalent: bool
@@ -118,6 +121,7 @@ class EquivalenceTest:
     df: float
     p_lower: float
     p_upper: float
+    normality: NormalityCheck | None = field(default=None, repr=False)
 
 
 def _t_cdf(x: float, df: float) -> float:
@@ -154,6 +158,7 @@ def tost(
     if not 0.0 < alpha < 0.5:  # noqa: PLR2004
         raise ValueError(f"alpha must be in (0, 0.5), got {alpha}")
     m = as_margin(margin)
+    normality: NormalityCheck | None = None
     x = np.asarray(a, dtype=np.float64).ravel()
     y = np.asarray(b, dtype=np.float64).ravel()
     if min(x.size, y.size) < 2 or not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):  # noqa: PLR2004
@@ -162,6 +167,8 @@ def tost(
         if x.size != y.size:
             raise ValueError("paired groups must have the same length")
         d = x - y
+        if d.size >= NORMALITY_MIN_N and np.ptp(d) > 0.0:
+            normality = normality_check(d)
         estimate, se, df = float(d.mean()), float(d.std(ddof=1)) / math.sqrt(d.size), d.size - 1.0
         assumption = "paired differences are independent and about normal; two one-sided t tests"
     else:
@@ -191,4 +198,5 @@ def tost(
         df=float(df),
         p_lower=p_lower,
         p_upper=p_upper,
+        normality=normality,
     )
