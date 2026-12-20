@@ -253,6 +253,17 @@ needs:
       - "test:tests/test_detection.py::test_a_rate_that_the_prior_decides_warns"
       - "test:tests/test_detection.py::test_without_dates_a_prior_or_a_valid_segment_the_fit_is_refused"
       - "test:tests/test_detection.py::test_a_prior_that_needs_a_rate_above_one_is_refused"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-20'
+      kind: ai
+      verdict: pass
+      comment: 'Narrowed to detection. Tests show: the observed step is seen and the true
+        trend is flat, the ratio is set by the data (share above 0.8), p_0 is set by the
+        prior (halves with the prior mean, warns), refusals without dates, prior or a
+        valid segment, and a prior needing a rate above 1. Limits: coverage is from 30
+        simulated series (at least 85 percent, not 90); the consumer''s own file is not
+        yet a test; false positives are TS-26.'
   - id: TS-21
     text: When the caller fits the count-series methods that detect and filter (TS-20, the
       anomaly score and any filter after it) on long series or on many series, they get
