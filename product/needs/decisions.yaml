@@ -2371,3 +2371,27 @@ decisions:
     form we can check bit for bit.'
   consequences: 'A caller reads result.normality.passed, or model.check().reasons, before it trusts a
     p-value or an interval.'
+
+- id: D-90
+  text: 'TS-20: fit_trend_with_detection puts one step column per changepoint into the fit_trend model, so
+    the log mean of the observed count is the log true mean plus log p_s (Binomial thinning keeps a Poisson
+    count Poisson and a negative binomial count negative binomial of the same size). No new engine: the
+    nested Laplace of fit_trend is reused through the private _fit_trend, which takes one prior sd for each
+    regressor. The prior of p_0 is a Beta, required; each log ratio log(p_s / p_(s-1)) is normal with sd
+    change_sd (default 2); every p_s is at most 1, applied by weighting the draws with the prior mass of p_0
+    below the cap and drawing p_0 from the Beta cut at the cap. Each rate reports data_share = 1 - Var(posterior)
+    / Var(prior) of its log (posterior contraction), and WeakIdentificationWarning is raised below 0.2. The
+    fit is refused without a changepoint, with a segment of fewer than 4 observed months, or when the prior
+    mass left is under 5%. False positives are not modelled in this version: they add a constant to the mean,
+    which the log-linear structure cannot hold; they need a new likelihood in the Rust engine.'
+  needs:
+  - TS-20
+  alternatives:
+  - 'A Kalman filter for Poisson counts (Durbin and Koopman ch. 10): not used; Gaussian, poor at low counts,
+    and the thinning identity is exact.'
+  - 'A new Rust likelihood for p_s mu_t + f_s: not written now; it is what the false-positive rate needs.'
+  - 'Rejection of the draws with a rate above 1: not used; the weighted resample keeps all draws and reports
+    the room left.'
+  consequences: 'The first rate p_0 is set by the prior (data_share about 0.4 when the later rate is near 1,
+    lower otherwise); the ratio of the rates is set by the data (data_share above 0.99 for a 5x step). With a
+    later rate of 1 the cap pulls p_0 down and the true count up by a fifth to a quarter.'

@@ -246,6 +246,14 @@ needs:
       who: consumer-project agent (pasted by Jorge)
       date: '2026-12-20'
       locator: message from a consumer-project agent, pasted by Jorge on 2026-12-20 (refs Royle 2004, Biometrics 60(1):108-115; arXiv:2003.11194; Durbin and Koopman 2012, ch. 4)
+    proofs:
+      - "test:tests/test_detection.py::test_the_observed_trend_shows_the_step_and_the_true_trend_does_not"
+      - "test:tests/test_detection.py::test_the_true_level_interval_holds_the_truth_in_most_series"
+      - "test:tests/test_detection.py::test_the_ratio_of_the_rates_is_set_by_the_data"
+      - "test:tests/test_detection.py::test_the_size_of_p0_is_set_by_the_prior"
+      - "test:tests/test_detection.py::test_a_rate_that_the_prior_decides_warns"
+      - "test:tests/test_detection.py::test_without_dates_a_prior_or_a_valid_segment_the_fit_is_refused"
+      - "test:tests/test_detection.py::test_a_prior_that_needs_a_rate_above_one_is_refused"
   - id: TS-21
     text: When the caller fits the count-series methods that detect and filter (TS-20, the
       anomaly score and any filter after it) on long series or on many series, they get

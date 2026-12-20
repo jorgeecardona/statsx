@@ -980,6 +980,50 @@ def fit_trend(  # noqa: PLR0913 (model choices, all keyword-only)
         ValueError: If an argument is out of range, or ``exposure`` is misshaped, not finite or
             not above 0.
     """
+    return _fit_trend(
+        counts,
+        period=period,
+        harmonics=harmonics,
+        max_harmonics=max_harmonics,
+        regressors=regressors,
+        exposure=exposure,
+        likelihood=likelihood,
+        n_draws=n_draws,
+        seed=seed,
+        scales=(
+            drift_scale,
+            dispersion_scale,
+            intercept_scale,
+            slope_scale,
+            seasonal_scale,
+            regressor_scale,
+        ),
+        index=index,
+        require=require,
+        regressor_sd=None,
+    )
+
+
+def _fit_trend(  # noqa: PLR0913 (the arguments of fit_trend, and the sd of each regressor)
+    counts: npt.ArrayLike,
+    *,
+    period: float,
+    harmonics: int | Literal["auto"],
+    max_harmonics: int,
+    regressors: npt.ArrayLike | None,
+    exposure: npt.ArrayLike | None,
+    likelihood: Likelihood,
+    n_draws: int,
+    seed: int,
+    scales: tuple[float, float, float, float, float, float],
+    index: npt.ArrayLike | None,
+    require: bool,
+    regressor_sd: npt.NDArray[np.float64] | None,
+) -> TrendFit:
+    """Fit as ``fit_trend`` does, with one prior sd for each standardized regressor if given."""
+    drift_scale, dispersion_scale, intercept_scale, slope_scale, seasonal_scale, regressor_scale = (
+        scales
+    )
     y = np.ascontiguousarray(counts, dtype=np.float64)
     if index is not None:
         y = _lay_out(y, index)
@@ -1012,6 +1056,8 @@ def fit_trend(  # noqa: PLR0913 (model choices, all keyword-only)
     seen = ~np.isnan(y)
     prior_mean[0] = math.log((float(np.nanmean(y)) + 0.1) / float(np.mean(np.exp(offset[seen]))))
     prior_sd = np.full(columns, regressor_scale)
+    if regressor_sd is not None:
+        prior_sd[2 + 2 * harmonics :] = regressor_sd
     prior_sd[0], prior_sd[1] = intercept_scale, slope_scale
     prior_sd[2 : 2 + 2 * harmonics] = seasonal_scale
     prior_prec = 1.0 / prior_sd**2

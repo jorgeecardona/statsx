@@ -6,6 +6,7 @@ so a result that forgets to carry the text fails, and not only a class that was 
 
 import dataclasses
 import importlib
+import warnings
 
 import numpy as np
 import pytest
@@ -16,6 +17,7 @@ from statsx import (
     clustering,
     conjugate,
     decision,
+    detection,
     diagnostics,
     distributions,
     embedding,
@@ -31,6 +33,7 @@ RESULTS = (
     "trend.TrendFit",
     "trend.ModelCheck",
     "eta.DurationModel",
+    "detection.DetectionTrendFit",
     "distributions.NormalFit",
     "distributions.LognormalFit",
     "distributions.ShiftedExponentialFit",
@@ -90,6 +93,15 @@ def _rows(n: int = 90, seed: int = 0) -> np.ndarray:
     return np.vstack([rng.normal(c, 0.5, (n // 3, 2)) for c in (0.0, 4.0, 8.0)])
 
 
+def _detection_fit(rng: np.random.Generator) -> object:
+    counts = rng.poisson(np.where(np.arange(60) < 30, 8.0, 30.0)).astype(float)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return detection.fit_trend_with_detection(
+            counts, changepoints=[30], detection=conjugate.Beta(8.0, 32.0), harmonics=0
+        )
+
+
 def test_the_results_of_the_functions_carry_their_assumption() -> None:
     rng = np.random.default_rng(1)
     x = _rows()
@@ -125,6 +137,7 @@ def test_the_results_of_the_functions_carry_their_assumption() -> None:
             level_variance=0.0,
             require=False,
         ),
+        _detection_fit(rng),
         diagnostics.check_convergence({"mu": rng.normal(size=(4, 500))}),
     ]
     missing = [type(r).__name__ for r in results if not str(getattr(r, "assumption", "")).strip()]

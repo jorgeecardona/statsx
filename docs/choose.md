@@ -11,6 +11,7 @@ check. See [Every result shows its assumption](recipes/read-the-assumption.md).
 | You have | You want | Use | Read |
 |---|---|---|---|
 | Monthly counts | Trend, season, forecast, anomalies | `statsx.trend` | [Trend, season and forecast](methods/trend.md) |
+| Counts from a classifier or review step that misses events, and a date where its rate changed | The trend of the true count, with the share seen and how much of it the prior sets | `statsx.detection` | [Trend of the true count when records can be missed](methods/detection.md) |
 | Counts for a treated series and control series | The effect of an intervention | `statsx.impact` | [Effect of an intervention](methods/impact.md) |
 | A monthly count series | A rolling-origin test of its forecast: CRPS and interval coverage | `statsx.backtest` | [Backtest a count forecast](methods/backtest.md) |
 

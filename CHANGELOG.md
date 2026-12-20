@@ -14,7 +14,8 @@ What is in 0.2:
   `DurationModel.check`, and `normality` on the paired tests. `anomaly_scores` refuses to flag when its
   errors are not white.
 - `anomaly_scores`: flags from a local-level or local-trend filter at a stated false-alarm rate.
-- Methods for trends, durations and Bayes: see the lists below.
+- Methods for trends, durations and Bayes, among them the trend of the true count when records can be
+  missed (`fit_trend_with_detection`).
 - `pca` and `elbow_k` read a float32 array without copying it, and a page that compares the speed and
   memory with `fastumap`.
 
@@ -37,6 +38,10 @@ What is in 0.2:
 
 ### Added
 
+- `fit_trend_with_detection` in `statsx.detection`: the trend of the true count when a classifier or a
+  review step finds only a share of the events and that share changes at dates you give. You give a Beta
+  prior of the first share. Each share comes with how much of it the data set and how much your prior sets.
+  A record added by mistake is not modelled.
 - `DurationModel.check()`: the studentised residuals of the log duration and three checks, one run far
   from the fit, runs that follow their predecessors, and a non-normal shape. `paired_t_test` and
   `tost(..., paired=True)` carry `normality`, the D'Agostino-Pearson test of the differences from 20
