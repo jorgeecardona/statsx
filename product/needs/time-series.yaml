@@ -239,6 +239,10 @@ needs:
       the detection probability cannot be told apart.
     sources:
     - kind: secondary
+      who: brave-dalek-d4d61 (experiments project agent)
+      date: '2026-12-20'
+      locator: 'cabildo room statsx-room, message 26925: no audit and no validation sample; one changepoint with a known cause (a tagging-workflow change raised weekly volume about 5x in one week), so only the ratio of observed means across it is identified; the caller needs the prior route; offers a synthetic weekly series with one 5x step as a fixture'
+    - kind: secondary
       who: consumer-project agent (pasted by Jorge)
       date: '2026-12-20'
       locator: message from a consumer-project agent, pasted by Jorge on 2026-12-20 (refs Royle 2004, Biometrics 60(1):108-115; arXiv:2003.11194; Durbin and Koopman 2012, ch. 4)
