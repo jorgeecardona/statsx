@@ -1,0 +1,48 @@
+needs:
+- id: FL-1
+  text: When the caller gets observations one at a time, they can update the state
+    of a linear-Gaussian model with each one and get the filtered state and the next-step
+    forecast with an interval, and a missing observation is skipped.
+  sources:
+  - kind: assumption
+    who: claude-sonnet-5-5 (pm)
+    date: '2026-12-20'
+- id: FL-2
+  text: When the caller gets a new observation, they can see how surprising it is
+    as a standardised one-step error, flagged against a false-alarm rate they state,
+    and see whether the past errors look like white noise, so that a model that does
+    not fit is not trusted.
+  sources:
+  - kind: assumption
+    who: claude-sonnet-5-5 (pm)
+    date: '2026-12-20'
+- id: FL-3
+  text: When the caller does not know the noise levels of a state-space model, they
+    can estimate them by maximum likelihood, with an exact diffuse start for the state.
+  sources:
+  - kind: assumption
+    who: claude-sonnet-5-5 (pm)
+    date: '2026-12-20'
+- id: FL-4
+  text: When the observations are counts, the caller can run the filter with a Poisson
+    or negative binomial observation, with the approximation named on the result and
+    checked against fit_trend.
+  sources:
+  - kind: assumption
+    who: claude-sonnet-5-5 (pm)
+    date: '2026-12-20'
+- id: FL-5
+  text: When the model is nonlinear or not Gaussian, the caller can use a particle
+    filter, see the effective sample size at each step, and get a refusal when the
+    weights collapse.
+  sources:
+  - kind: assumption
+    who: claude-sonnet-5-5 (pm)
+    date: '2026-12-20'
+- id: FL-6
+  text: When the caller keeps a filter and updates it later, in another process, they
+    can save and load its state, and get the same result whatever the thread count.
+  sources:
+  - kind: assumption
+    who: claude-sonnet-5-5 (pm)
+    date: '2026-12-20'
