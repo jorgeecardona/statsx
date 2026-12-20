@@ -130,13 +130,22 @@ in both libraries it made the calls slower. The cause is not checked.
 | k-means (k=40) | out of memory | 24 min, 4.2 GB |
 | PCA to 16, then k-means (k=40) | out of memory | 128 s, 12 GB |
 | elbow, k up to 10 | 31 s, 12 GB | not finished after 30 min |
+| UMAP | out of memory (21 s) | out of memory (12 s) |
+| HDBSCAN | out of memory (11 s) | out of memory (11 s) |
+| PCA to 16, then HDBSCAN | out of memory (11 s) | not finished after 30 min |
 
 Measured on 2026-12-16 and 17 with a 14 GB memory limit and no swap. The data alone are 4 GB.
 "Out of memory" means the process was killed at that limit; a larger machine may finish it.
 
 - `kmeans` of `statsx` stopped at its limit of 300 iterations, on a loaded machine.
 - `fastumap` picks k for the elbow from a sample of 20,000 rows. `elbow_k` reads every row.
-- UMAP, HDBSCAN, and PCA then HDBSCAN are not measured at this size.
+- UMAP and HDBSCAN on 1,024 columns were measured on 2026-12-20, on a machine with 62 GB and 16 CPUs,
+  with the same 14 GB limit. Both libraries read the 4 GB of data as float64, which is 8 GB, and the
+  limit kills them in seconds.
+- `statsx` has exact UMAP and HDBSCAN. Their time grows with the square of the rows: the neighbour search
+  of 40,000 rows took 61 s, so 1,000,000 rows would take about 10 hours. Removing the copy would not make
+  them finish. Use `pca` first, then `kmeans`, or a sample of the rows.
+- `pca` and `elbow_k` read a float32 array where it is. They do not copy it to float64.
 
 ## Planned
 
