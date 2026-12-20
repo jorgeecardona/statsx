@@ -80,6 +80,7 @@ needs:
       which calls are not for 1,000,000 rows, so they know what the switch costs.
     sources:
       - {kind: primary, date: 2026-12-16, who: maintainer, quote: "well, if we can make it better lets add it to the release ;)"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "fastumap is deprecated, drop MG-5, the speed comparison matters if we still need to be faster than fastumaps, I hope we are actuallly"}
       - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
       - {kind: secondary, date: 2026-08-23, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/2"}
       - {kind: secondary, date: 2026-08-24, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/6"}
