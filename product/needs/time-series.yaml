@@ -279,6 +279,17 @@ needs:
       - "test:tests/test_filtering.py::test_the_compiled_filter_equals_the_plain_loops"
       - "test:tests/test_filtering.py::test_anomaly_scores_uses_the_compiled_filter"
       - "test:tests/test_detection.py::test_the_compiled_fit_is_used"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-20'
+      kind: ai
+      verdict: pass
+      comment: 'Proofs: compiled Kalman recursion equals the plain Python loops; anomaly_scores,
+        fit_step and fit_trend_with_detection call the compiled functions; timing page
+        vs statsmodels (filter about 10x faster at 1,000 to 1,000,000 values). Limits
+        stated on the page: fit_step is 5 to 8 times slower than statsmodels'' Gaussian
+        step fit; the Python layer of TS-20 is not ported; pymc not timed. The timing
+        table itself is a docs page, not a test.'
   - id: TS-22
     text: When the caller has one count series and the date of a change they know about,
       they can get the size of the step in the trend with an interval, because the size
@@ -292,6 +303,15 @@ needs:
       - "test:tests/test_detection.py::test_the_step_covers_the_truth_in_most_series"
       - "test:tests/test_detection.py::test_the_size_of_the_step_is_the_ratio_of_fit_trend_with_detection"
       - "test:tests/test_detection.py::test_a_step_without_a_valid_date_is_refused"
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-20'
+      kind: ai
+      verdict: pass
+      comment: fit_step returns the ratio of means after to before with a 90 percent interval;
+        covers the truth in most simulated series; equals the ratio of fit_trend_with_detection;
+        refuses without a valid date. Evidence for the need is an assumption only (no
+        primary words on TS-22).
   - id: TS-23
     text: When the caller sees a jump in a count series and does not know the date,
       they can get the date of the change with a posterior over the dates, because TS-20
