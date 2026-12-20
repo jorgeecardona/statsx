@@ -20,6 +20,14 @@ needs:
       - "test:tests/test_assumption_checks.py::test_the_paired_t_test_carries_the_normality_of_the_differences"
       - "test:tests/test_assumption_checks.py::test_tost_of_pairs_carries_the_normality_of_the_differences"
     must: false
+    attestation:
+      who: claude-sonnet-5-5
+      date: '2026-12-20'
+      kind: ai
+      verdict: pass
+      comment: 'Narrowed need: trend fit (6 predictive-check proofs), DurationModel.check
+        (2 proofs), paired_t_test and paired tost normality (2 proofs). Each type has
+        a test that shows a violation is reported.'
 
   - id: ED-1
     text: >
