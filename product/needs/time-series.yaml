@@ -232,11 +232,10 @@ needs:
       - "test:tests/test_trend_exposure.py::test_rates_divide_each_column_by_its_own_exposure"
   - id: TS-20
     text: When the caller's count series comes from records that a classifier or a review
-      step can miss or wrongly add, they can fit the trend of the true count with a
-      detection probability and a false-positive rate that change at dates the caller
-      gives, and be told how much of each rate comes from the data and how much from
-      the caller's prior, because without those dates and a prior the true count and
-      the detection probability cannot be told apart.
+      step can miss, they can fit the trend of the true count with a detection probability
+      that changes at dates the caller gives, and be told how much of each rate comes
+      from the data and how much from the caller's prior, because without those dates
+      and a prior the true count and the detection probability cannot be told apart.
     sources:
     - kind: secondary
       who: brave-dalek-d4d61 (experiments project agent)
@@ -296,4 +295,15 @@ needs:
     sources:
     - kind: assumption
       who: claude-fable-5-2 (research agent, via pm)
+      date: '2026-12-20'
+  - id: TS-26
+    text: When the caller's count series comes from records that a classifier or a review
+      step can wrongly add, they can fit the trend of the true count with a false-positive
+      rate that changes at dates the caller gives, and be told how much of it comes
+      from the data and how much from the caller's prior, because the false-positive
+      rate adds a constant to the observed mean and the data alone cannot tell it from
+      the true count.
+    sources:
+    - kind: assumption
+      who: claude-sonnet-5-5 (pm), from the consumer's message 26925 in statsx-room
       date: '2026-12-20'
