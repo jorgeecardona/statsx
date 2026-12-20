@@ -17,3 +17,9 @@ releases:
   - TS-5
   - ET-1
   - ET-2
+- id: statsx-0.3
+  text: >-
+    The trend of a true count when the records can be missed or wrongly added, and the first
+    filter a caller can use on a series of values.
+  needs:
+  - TS-20
