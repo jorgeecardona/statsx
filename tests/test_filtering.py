@@ -9,6 +9,7 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
+from statsx import _accel
 from statsx.errors import StatsxError
 from statsx.filtering import FilterCheckError, anomaly_scores
 
@@ -240,3 +241,73 @@ def test_bad_series_are_refused() -> None:
         )
     with pytest.raises(ValueError, match="more than"):
         anomaly_scores(np.array([1.0]), **settings)  # type: ignore[arg-type]
+
+
+def _reference_errors(
+    y: npt.NDArray[np.float64], noise: float, level: float, slope: float | None
+) -> npt.NDArray[np.float64]:
+    """The recursions of Durbin and Koopman, written as plain Python loops, for the Rust code."""
+    errors = np.full(y.size, np.nan)
+    if slope is None:
+        mean, var = y[0], noise + level
+        for t in range(1, y.size):
+            if np.isnan(y[t]):
+                var += level
+                continue
+            forecast_var = var + noise
+            v = y[t] - mean
+            errors[t] = v / np.sqrt(forecast_var)
+            gain = var / forecast_var
+            mean += gain * v
+            var = var * (1.0 - gain) + level
+        return errors
+    m0, m1 = y[1], y[1] - y[0]
+    p00, p01, p11 = noise, noise, 2.0 * noise + level + slope
+    for t in range(2, y.size):
+        m0 += m1
+        p00, p01, p11 = p00 + 2.0 * p01 + p11 + level, p01 + p11, p11 + slope
+        if np.isnan(y[t]):
+            continue
+        forecast_var = p00 + noise
+        v = y[t] - m0
+        errors[t] = v / np.sqrt(forecast_var)
+        k0, k1 = p00 / forecast_var, p01 / forecast_var
+        m0 += k0 * v
+        m1 += k1 * v
+        p00, p01, p11 = p00 - k0 * p00, p01 - k0 * p01, p11 - k1 * p01
+    return errors
+
+
+@pytest.mark.parametrize("slope", [None, 0.01])
+def test_the_compiled_filter_equals_the_plain_loops(slope: float | None) -> None:
+    rng = np.random.default_rng(11)
+    y = np.cumsum(rng.normal(size=500)) + rng.normal(size=500)
+    y[[50, 51, 300]] = np.nan
+    expected = _reference_errors(y, 1.0, 0.2, slope)
+    got = (
+        _accel.filter_errors(y, 1.0, 0.2)
+        if slope is None
+        else _accel.filter_errors(y, 1.0, 0.2, slope)
+    )
+    assert np.array_equal(np.isnan(got), np.isnan(expected))
+    assert got[~np.isnan(got)] == pytest.approx(expected[~np.isnan(expected)], rel=1e-12)
+
+
+def test_anomaly_scores_uses_the_compiled_filter(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+    real = _accel.filter_errors
+
+    def spy(*args: object) -> npt.NDArray[np.float64]:
+        calls.append(1)
+        return real(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(_accel, "filter_errors", spy)
+    rng = np.random.default_rng(12)
+    anomaly_scores(
+        rng.normal(size=80),
+        false_alarm_rate=0.05,
+        observation_variance=1.0,
+        level_variance=0.0,
+        require=False,
+    )
+    assert calls

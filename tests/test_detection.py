@@ -6,8 +6,9 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
+from statsx import _accel
 from statsx.conjugate import Beta
-from statsx.detection import DetectionTrendFit, fit_trend_with_detection
+from statsx.detection import DetectionTrendFit, fit_step, fit_trend_with_detection
 from statsx.errors import UnfittableInput
 from statsx.prevalence import WeakIdentificationWarning
 
@@ -158,3 +159,53 @@ def test_the_result_states_its_assumption() -> None:
     assert len(fit.detection) == 2
     assert fit.detection_draws.shape == (2000, 2)
     assert np.all(fit.detection_draws <= 1.0)
+
+
+def test_a_step_at_a_known_date_has_its_size_and_an_interval() -> None:
+    result = fit_step(_series(1, first=0.16, later=0.8), changepoint=STEP, harmonics=0)
+    assert result.step.interval.lower < 5.0 < result.step.interval.upper
+    assert result.step.interval.level == 0.9
+    assert result.data_share > 0.9
+    assert result.changepoint == STEP
+    assert "whatever its cause" in result.assumption
+
+
+def test_the_size_of_the_step_is_the_ratio_of_fit_trend_with_detection() -> None:
+    y = _series(2)
+    step = fit_step(y, changepoint=STEP, harmonics=0)
+    detection = _fit(y)
+    assert step.step.estimate == pytest.approx(np.median(np.exp(step.log_step_draws)))
+    # the same step column and the same prior: the two fits agree on the log ratio
+    assert step.log_step_draws.mean() == pytest.approx(np.log(detection.ratios[0].mean), abs=0.25)
+
+
+def test_the_step_covers_the_truth_in_most_series() -> None:
+    covered = 0
+    for seed in range(30):
+        result = fit_step(_series(seed, first=0.16, later=0.8), changepoint=STEP, harmonics=0)
+        covered += int(result.step.interval.lower <= 5.0 <= result.step.interval.upper)
+    assert covered >= 25
+
+
+def test_a_step_without_a_valid_date_is_refused() -> None:
+    y = _series(3)
+    with pytest.raises(UnfittableInput, match="outside"):
+        fit_step(y, changepoint=WEEKS)
+    with pytest.raises(UnfittableInput, match="segment 0 has 2"):
+        fit_step(y, changepoint=2)
+    with pytest.raises(ValueError, match="change_sd"):
+        fit_step(y, changepoint=STEP, change_sd=-1.0)
+
+
+def test_the_compiled_fit_is_used(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+    real = _accel.fit_structural
+
+    def spy(*args: object) -> object:
+        calls.append(1)
+        return real(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(_accel, "fit_structural", spy)
+    _fit(_series(4))
+    fit_step(_series(4), changepoint=STEP, harmonics=0)
+    assert len(calls) == 2

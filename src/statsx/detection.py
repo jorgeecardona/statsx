@@ -52,6 +52,7 @@ import numpy.typing as npt
 from statsx.conjugate import Beta
 from statsx.errors import UnfittableInput
 from statsx.prevalence import WeakIdentificationWarning
+from statsx.result import Estimate, Interval
 from statsx.special import beta_cdf, beta_ppf
 from statsx.trend import TrendFit, _fit_trend  # pyright: ignore[reportPrivateUsage]
 
@@ -181,6 +182,39 @@ def _check_dates(changepoints: Sequence[int], y: Floats) -> tuple[int, ...]:
     return dates
 
 
+def _fit_steps(  # noqa: PLR0913 (the settings of fit_trend_with_detection)
+    y: Floats,
+    dates: tuple[int, ...],
+    *,
+    change_sd: float,
+    period: float,
+    harmonics: int | Literal["auto"],
+    likelihood: Literal["negative_binomial", "poisson"],
+    n_draws: int,
+    seed: int,
+    require: bool,
+) -> TrendFit:
+    """Fit ``fit_trend`` with one step column for each date and a normal prior on each step."""
+    months = np.arange(y.size)
+    steps = np.column_stack([(months >= c).astype(np.float64) for c in dates])
+    # the prior sd is on the standardized column, so it is the sd of the step times its scale
+    return _fit_trend(
+        y,
+        period=period,
+        harmonics=harmonics,
+        max_harmonics=3,
+        regressors=steps,
+        exposure=None,
+        likelihood=likelihood,
+        n_draws=n_draws,
+        seed=seed,
+        scales=(0.2, 1.0, 2.0, 1.0, 1.0, 1.0),
+        index=None,
+        require=require,
+        regressor_sd=change_sd * steps.std(axis=0),
+    )
+
+
 def _share(prior: Floats, posterior: Floats) -> float:
     return float(max(0.0, 1.0 - np.var(posterior) / np.var(prior)))
 
@@ -232,7 +266,12 @@ def fit_trend_with_detection(  # noqa: PLR0913 (model choices, all keyword-only)
             level of the true count is the observed level divided by ``p_0``.
         change_sd: The sd of the normal prior on each log ratio ``log(p_s / p_(s-1))``. The default
             2 allows a change of a factor of 50 in either direction at 2 sd.
-        period, harmonics, likelihood, n_draws, seed, require: As in ``fit_trend``.
+        period: Season length, as in ``fit_trend``.
+        harmonics: Number of Fourier harmonics, as in ``fit_trend``.
+        likelihood: ``"negative_binomial"`` or ``"poisson"``, as in ``fit_trend``.
+        n_draws: Number of posterior draws, as in ``fit_trend``.
+        seed: Seed of the random number generator, as in ``fit_trend``.
+        require: True raises ``FitCheckError`` when the fit check fails, as in ``fit_trend``.
 
     Returns:
         The fit. It warns with ``WeakIdentificationWarning`` when a rate has a ``data_share``
@@ -252,24 +291,16 @@ def fit_trend_with_detection(  # noqa: PLR0913 (model choices, all keyword-only)
         raise ValueError(f"change_sd must be above 0, got {change_sd}")
     y = np.ascontiguousarray(counts, dtype=np.float64)
     dates = _check_dates(changepoints, y)
-    months = np.arange(y.size)
-    steps = np.column_stack([(months >= c).astype(np.float64) for c in dates])
-    # the prior sd is on the standardized column, so it is the sd of the step times its scale
-    scale = steps.std(axis=0)
-    fit = _fit_trend(
+    fit = _fit_steps(
         y,
+        dates,
+        change_sd=change_sd,
         period=period,
         harmonics=harmonics,
-        max_harmonics=3,
-        regressors=steps,
-        exposure=None,
         likelihood=likelihood,
         n_draws=n_draws,
         seed=seed,
-        scales=(0.2, 1.0, 2.0, 1.0, 1.0, 1.0),
-        index=None,
         require=require,
-        regressor_sd=change_sd * scale,
     )
     rng = np.random.default_rng(seed)
     log_ratio = fit.regressor_coefficients
@@ -283,8 +314,9 @@ def fit_trend_with_detection(  # noqa: PLR0913 (model choices, all keyword-only)
     room = float(mass.mean())
     if room < MIN_ROOM:
         raise UnfittableInput(
-            f"the data need a detection rate above 1 under this prior: the prior of p_0 gives "
-            f"{room:.2g} probability to rates the data allow, under {MIN_ROOM}. Move the prior "
+            f"the ratio of the rates across the dates, which the data fix, needs a detection rate "
+            f"above 1 under this prior: the prior of p_0 gives {room:.2g} probability to the "
+            f"values of p_0 that keep every rate at or under 1, under {MIN_ROOM}. Move the prior "
             "of p_0 down or check the dates"
         )
     keep = rng.choice(n_draws, size=n_draws, p=weight)
@@ -330,3 +362,100 @@ def _with_shares(
             stacklevel=3,
         )
     return dataclasses.replace(result, detection=rates, ratios=ratios)
+
+
+@dataclass(frozen=True, slots=True)
+class StepFit:
+    """The size of a step in the trend at a date you know (TS-22).
+
+    Only ``fit_step`` builds it.
+
+    Args:
+        fit: The fit of the counts with a step at ``changepoint``.
+        step: The ratio of the mean count after the date to the mean before it, with the same
+            season, slope and drift: the posterior median and the central 90% interval. A ratio of
+            5 is a step to 5 times the level.
+        log_step_draws: Draws of the log of the ratio.
+        data_share: ``1 - Var(posterior) / Var(prior)`` of the log ratio, at least 0. Near 0 means
+            the prior of ``change_sd`` decides the size.
+        changepoint: The first month after the step.
+    """
+
+    fit: TrendFit
+    step: Estimate
+    log_step_draws: Floats = field(repr=False)
+    data_share: float
+    changepoint: int
+    assumption: str = field(
+        default=(
+            "Counts are negative binomial or Poisson around a log mean with a level, a slope, a "
+            "season, a random-walk drift and one step at the date you gave; the step is a change "
+            "of the observed level at that date, whatever its cause (a change of the count or of "
+            "how much of it is seen); its prior is normal on the log ratio."
+        ),
+        repr=False,
+    )
+
+
+def fit_step(  # noqa: PLR0913 (model choices, all keyword-only)
+    counts: npt.ArrayLike,
+    *,
+    changepoint: int,
+    change_sd: float = 2.0,
+    period: float = 12,
+    harmonics: int | Literal["auto"] = 2,
+    likelihood: Literal["negative_binomial", "poisson"] = "negative_binomial",
+    n_draws: int = 2000,
+    seed: int = 0,
+    require: bool = True,
+) -> StepFit:
+    """Return the size of the step of a count series at a date you know, with an interval.
+
+    This is the one number that a change of the detection rate leaves identified. It needs no prior
+    on a detection rate. It does not say whether the count or the share seen changed: for that you
+    need the prior of ``fit_trend_with_detection``.
+
+    Args:
+        counts: Observed counts, one per month, non-negative, NaN for a month not observed.
+        changepoint: The first month after the step, at least 1, with at least 4 observed months on
+            each side.
+        change_sd: The sd of the normal prior on the log ratio. The default 2 allows a factor of
+            about 50 either way at 2 sd.
+        period: Season length, as in ``fit_trend``.
+        harmonics: Number of Fourier harmonics, as in ``fit_trend``.
+        likelihood: ``"negative_binomial"`` or ``"poisson"``, as in ``fit_trend``.
+        n_draws: Number of posterior draws, as in ``fit_trend``.
+        seed: Seed of the random number generator, as in ``fit_trend``.
+        require: True raises ``FitCheckError`` when the fit check fails, as in ``fit_trend``.
+
+    Raises:
+        UnfittableInput: If the date is outside the series or a side has fewer than 4 observed
+            months, or the series cannot be fitted by ``fit_trend``.
+        FitCheckError: If the fit check fails and ``require`` is True.
+        ValueError: If ``change_sd`` is not above 0.
+    """
+    if not change_sd > 0.0:
+        raise ValueError(f"change_sd must be above 0, got {change_sd}")
+    y = np.ascontiguousarray(counts, dtype=np.float64)
+    dates = _check_dates([changepoint], y)
+    fit = _fit_steps(
+        y,
+        dates,
+        change_sd=change_sd,
+        period=period,
+        harmonics=harmonics,
+        likelihood=likelihood,
+        n_draws=n_draws,
+        seed=seed,
+        require=require,
+    )
+    log_step = fit.regressor_coefficients[:, 0]
+    low, high = np.quantile(log_step, [(1.0 - _INTERVAL) / 2.0, (1.0 + _INTERVAL) / 2.0])
+    share = float(max(0.0, 1.0 - np.var(log_step) / change_sd**2))
+    step = Estimate(
+        float(np.exp(np.median(log_step))),
+        Interval(float(np.exp(low)), float(np.exp(high)), _INTERVAL),
+        fit.n_observed,
+        "ratio of the mean count after the date to the mean before it",
+    )
+    return StepFit(fit, step, log_step, share, dates[0])

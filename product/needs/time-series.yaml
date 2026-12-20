@@ -275,6 +275,10 @@ needs:
       who: maintainer
       date: '2026-12-20'
       quote: and write all in great rust and test for performance against other libraries maybe
+    proofs:
+      - "test:tests/test_filtering.py::test_the_compiled_filter_equals_the_plain_loops"
+      - "test:tests/test_filtering.py::test_anomaly_scores_uses_the_compiled_filter"
+      - "test:tests/test_detection.py::test_the_compiled_fit_is_used"
   - id: TS-22
     text: When the caller has one count series and the date of a change they know about,
       they can get the size of the step in the trend with an interval, because the size
@@ -283,6 +287,11 @@ needs:
     - kind: assumption
       who: claude-fable-5-2 (research agent, via pm)
       date: '2026-12-20'
+    proofs:
+      - "test:tests/test_detection.py::test_a_step_at_a_known_date_has_its_size_and_an_interval"
+      - "test:tests/test_detection.py::test_the_step_covers_the_truth_in_most_series"
+      - "test:tests/test_detection.py::test_the_size_of_the_step_is_the_ratio_of_fit_trend_with_detection"
+      - "test:tests/test_detection.py::test_a_step_without_a_valid_date_is_refused"
   - id: TS-23
     text: When the caller sees a jump in a count series and does not know the date,
       they can get the date of the change with a posterior over the dates, because TS-20

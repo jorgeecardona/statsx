@@ -28,6 +28,7 @@ from typing import Literal
 import numpy as np
 import numpy.typing as npt
 
+from statsx import _accel
 from statsx.errors import StatsxError
 from statsx.special import chi2_cdf, chi2_sf, norm_ppf, norm_sf
 
@@ -161,41 +162,12 @@ class AnomalyScores:
 
 def _filter_level(y: Floats, noise: float, level: float) -> Floats:
     """Return the standardised errors of the local level model from the second observation."""
-    errors = np.full(y.size, np.nan)
-    mean, var = y[0], noise + level  # exact diffuse start: the first value fixes the level
-    for t in range(1, y.size):
-        if np.isnan(y[t]):
-            var += level
-            continue
-        forecast_var = var + noise
-        v = y[t] - mean
-        errors[t] = v / math.sqrt(forecast_var)
-        gain = var / forecast_var
-        mean += gain * v
-        var = var * (1.0 - gain) + level
-    return errors
+    return _accel.filter_errors(np.ascontiguousarray(y), noise, level)
 
 
 def _filter_trend(y: Floats, noise: float, level: float, slope: float) -> Floats:
     """Return the standardised errors of the local linear trend from the third observation."""
-    errors = np.full(y.size, np.nan)
-    # Exact diffuse start: two values fix the level and the slope, with this covariance.
-    m0, m1 = y[1], y[1] - y[0]
-    p00, p01, p11 = noise, noise, 2.0 * noise + level + slope
-    for t in range(2, y.size):
-        # predict from t - 1 to t
-        m0 += m1
-        p00, p01, p11 = p00 + 2.0 * p01 + p11 + level, p01 + p11, p11 + slope
-        if np.isnan(y[t]):
-            continue
-        forecast_var = p00 + noise
-        v = y[t] - m0
-        errors[t] = v / math.sqrt(forecast_var)
-        k0, k1 = p00 / forecast_var, p01 / forecast_var
-        m0 += k0 * v
-        m1 += k1 * v
-        p00, p01, p11 = p00 - k0 * p00, p01 - k0 * p01, p11 - k1 * p01
-    return errors
+    return _accel.filter_errors(np.ascontiguousarray(y), noise, level, slope)
 
 
 def _autocorrelations(e: Floats, lags: int) -> Floats:

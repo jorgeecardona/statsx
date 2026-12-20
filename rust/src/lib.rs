@@ -13,6 +13,7 @@ mod conjugate;
 mod density;
 mod diagnostics;
 mod eta;
+mod filter;
 mod gamma;
 mod gmm;
 mod kmeans;
@@ -47,6 +48,7 @@ fn _accel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(eta::nig_fit, m)?)?;
     m.add_function(wrap_pyfunction!(eta::nig_predict, m)?)?;
     m.add_function(wrap_pyfunction!(structural::fit_structural, m)?)?;
+    m.add_function(wrap_pyfunction!(filter::filter_errors, m)?)?;
     m.add_function(wrap_pyfunction!(beta::beta_cdf, m)?)?;
     m.add_function(wrap_pyfunction!(beta::beta_ppf, m)?)?;
     m.add_function(wrap_pyfunction!(beta::t_cdf, m)?)?;

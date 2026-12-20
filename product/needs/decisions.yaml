@@ -2395,3 +2395,24 @@ decisions:
   consequences: 'The first rate p_0 is set by the prior (data_share about 0.4 when the later rate is near 1,
     lower otherwise); the ratio of the rates is set by the data (data_share above 0.99 for a 5x step). With a
     later rate of 1 the cap pulls p_0 down and the true count up by a fifth to a quarter.'
+
+- id: D-91
+  text: 'TS-21 and TS-22: the Kalman recursion of anomaly_scores (local level and local linear trend, exact
+    diffuse start) is rust/src/filter.rs, called as _accel.filter_errors; filtering.py keeps the checks. The
+    Python loops stay in tests/test_filtering.py as the reference for the compiled code, and statsmodels
+    UnobservedComponents gives the same errors to 3e-8 (approximate diffuse start). TS-20 runs through
+    fit_structural, already compiled; its Python layer is O(draws x segments) NumPy and Beta quantiles in
+    Rust. fit_step returns the ratio of the mean after a known date to the mean before it (median and
+    central 90% interval) from the same fit with no rate prior. Timing is published in
+    docs/recipes/speed-against-statsmodels.md: the filter is about 10 times faster than statsmodels; fit_step
+    is 5 to 8 times slower than a Gaussian maximum-likelihood fit that returns one estimate, which is a stated
+    limit.'
+  needs:
+  - TS-21
+  - TS-22
+  alternatives:
+  - 'Moving the weighting and the resample of fit_trend_with_detection to Rust: not done; it is under 1% of
+    the time of a call.'
+  - 'Timing pymc and a hand N-mixture model: not done; the time depends on the sampler and the model is
+    not the same.'
+  consequences: 'A caller who needs one Gaussian step estimate with no draws is faster with statsmodels.'

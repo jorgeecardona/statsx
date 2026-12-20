@@ -38,6 +38,10 @@ What is in 0.2:
 
 ### Added
 
+- `fit_step` in `statsx.detection`: the size of a step in a count series at a date you know, as a ratio
+  with an interval. It needs no prior on a detection rate.
+- A page that times the filter and the step fit against `statsmodels` on one machine. The filter of
+  `anomaly_scores` runs in Rust: about 10 times faster, with the same errors to 3e-8.
 - `fit_trend_with_detection` in `statsx.detection`: the trend of the true count when a classifier or a
   review step finds only a share of the events and that share changes at dates you give. You give a Beta
   prior of the first share. Each share comes with how much of it the data set and how much your prior sets.
