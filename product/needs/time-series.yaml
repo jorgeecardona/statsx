@@ -257,3 +257,35 @@ needs:
       who: maintainer
       date: '2026-12-20'
       quote: and write all in great rust and test for performance against other libraries maybe
+  - id: TS-22
+    text: When the caller has one count series and the date of a change they know about,
+      they can get the size of the step in the trend with an interval, because the size
+      of the step is the one number that a change of detection leaves identified.
+    sources:
+    - kind: assumption
+      who: claude-fable-5-2 (research agent, via pm)
+      date: '2026-12-20'
+  - id: TS-23
+    text: When the caller sees a jump in a count series and does not know the date,
+      they can get the date of the change with a posterior over the dates, because TS-20
+      and TS-22 need a date.
+    sources:
+    - kind: assumption
+      who: claude-fable-5-2 (research agent, via pm)
+      date: '2026-12-20'
+  - id: TS-24
+    text: When the caller has two lists of the same events with the matches between
+      them, they can estimate how many events both lists missed and the detection rate
+      of each, because that rate gives TS-20 a prior from data.
+    sources:
+    - kind: assumption
+      who: claude-fable-5-2 (research agent, via pm)
+      date: '2026-12-20'
+  - id: TS-25
+    text: When the caller has counts by event date and report date, they can estimate
+      the recent periods that are not yet complete, because the last points of a trend
+      are too low while reports are still arriving.
+    sources:
+    - kind: assumption
+      who: claude-fable-5-2 (research agent, via pm)
+      date: '2026-12-20'
