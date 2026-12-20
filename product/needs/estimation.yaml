@@ -75,11 +75,11 @@ needs:
       - "test:tests/test_assumptions.py::test_the_results_of_the_functions_carry_their_assumption"
     attestation:
       who: claude-sonnet-5-5
-      date: '2026-12-16'
+      date: '2026-12-20'
       kind: ai
-      verdict: concerns
-      comment: The need says any result. The test only builds an Estimate by hand. TrendFit,
-        DurationModel and NormalFit have no assumption field.
+      verdict: pass
+      comment: 'Re-review after D-88: tests/test_assumptions.py builds a real result with
+        each of 39 result classes and checks the assumption text; Estimate test kept.'
   - id: ES-7
     text: When the caller has two real-valued measures of the same items, they can get
       Pearson and Spearman correlation with an interval, the share of items where the two

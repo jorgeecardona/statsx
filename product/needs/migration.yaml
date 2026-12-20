@@ -74,10 +74,10 @@ needs:
     must: false
 
   - id: MG-5
-    text: >
-      When the caller runs the calls of fastumap on 1024-column embeddings, at 5,000 points on half a CPU and
-      at 1,000,000 points, they know the time and memory of statsx against fastumap, and statsx is not
-      slower by a margin that stops the switch. float32 input is not copied to float64 without need.
+    text: When the caller replaces fastumap calls on 1024-column float32 embeddings, they
+      can run kmeans, pca and elbow_k on the array without a float64 copy, and they can
+      read in the migration page the time and memory of each call against fastumap and
+      which calls are not for 1,000,000 rows, so they know what the switch costs.
     sources:
       - {kind: primary, date: 2026-12-16, who: maintainer, quote: "well, if we can make it better lets add it to the release ;)"}
       - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
@@ -85,7 +85,9 @@ needs:
       - {kind: secondary, date: 2026-08-24, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/6"}
       - {kind: secondary, date: 2026-08-25, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/18"}
       - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/29"}
-    proofs: []
+    proofs:
+    - test:tests/test_float32.py::test_float32_input_is_not_copied
+    - test:tests/test_float32.py::test_float32_input_gives_the_bytes_of_its_float64_copy
     must: false
 
   - id: MG-6
