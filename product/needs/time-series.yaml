@@ -246,3 +246,14 @@ needs:
       who: consumer-project agent (pasted by Jorge)
       date: '2026-12-20'
       locator: message from a consumer-project agent, pasted by Jorge on 2026-12-20 (refs Royle 2004, Biometrics 60(1):108-115; arXiv:2003.11194; Durbin and Koopman 2012, ch. 4)
+  - id: TS-21
+    text: When the caller fits the count-series methods that detect and filter (TS-20, the
+      anomaly score and any filter after it) on long series or on many series, they get
+      the answer from compiled code in a time they can plan on, and can read the time
+      of each call against the named Python libraries that do the same job, so they know
+      what they gain or lose by using statsx.
+    sources:
+    - kind: primary
+      who: maintainer
+      date: '2026-12-20'
+      quote: and write all in great rust and test for performance against other libraries maybe
