@@ -36,7 +36,7 @@ References:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Literal
 
@@ -67,6 +67,13 @@ class Adjustment:
     adjusted: npt.NDArray[np.float64]
     rejected: npt.NDArray[np.bool_]
     pi0: float | None
+    assumption: str = field(
+        default=(
+            "The p-values are valid for their hypotheses, and for bh and storey the tests are "
+            "independent or positively dependent; the method controls the error rate it names."
+        ),
+        repr=False,
+    )
 
     @property
     def n_rejected(self) -> int:

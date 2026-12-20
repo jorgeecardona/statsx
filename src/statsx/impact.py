@@ -23,7 +23,7 @@ References:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -54,6 +54,13 @@ class CausalImpact:
     counterfactual: npt.NDArray[np.float64]
     fit: TrendFit
     forecast: Forecast
+    assumption: str = field(
+        default=(
+            "The months before the intervention show how the series would have moved without it, "
+            "and nothing else changed at the intervention."
+        ),
+        repr=False,
+    )
 
     @property
     def effect(self) -> npt.NDArray[np.float64]:

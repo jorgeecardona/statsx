@@ -290,6 +290,13 @@ class TwoTests:
     first_only: int
     second_only: int
     both_negative: int
+    assumption: str = field(
+        default=(
+            "Given the true state of a person the two tests are independent, and the sensitivity and "
+            "specificity of each test are the same in the populations compared."
+        ),
+        repr=False,
+    )
 
     def __post_init__(self) -> None:
         for value in self.cells():

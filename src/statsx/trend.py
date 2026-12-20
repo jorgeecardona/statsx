@@ -39,7 +39,7 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -335,6 +335,13 @@ class ModelCheck:
 
     level: float
     discrepancies: tuple[Discrepancy, ...]
+    assumption: str = field(
+        default=(
+            "The checked model is the TrendFit; a discrepancy that is large means the data "
+            "contradict it, and a check that is small does not show the model is right."
+        ),
+        repr=False,
+    )
 
     @property
     def flagged(self) -> tuple[str, ...]:
@@ -384,6 +391,14 @@ class TrendFit:
     regressor_center: npt.NDArray[np.float64]
     regressor_scale: npt.NDArray[np.float64]
     exposure: npt.NDArray[np.float64] | None = None
+    assumption: str = field(
+        default=(
+            "Counts are negative binomial or Poisson around a log mean made of a level, a slope, "
+            "a Fourier season that repeats with the stated period, a random-walk drift and any "
+            "regressors; observed months are independent given that mean."
+        ),
+        repr=False,
+    )
 
     @property
     def n_months(self) -> int:

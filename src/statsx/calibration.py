@@ -59,7 +59,7 @@ References:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -207,6 +207,13 @@ class PlattScaler:
 
     a: float
     b: float
+    assumption: str = field(
+        default=(
+            "The log odds of the outcome are linear in the score, and the training pairs are like "
+            "the pairs to be calibrated."
+        ),
+        repr=False,
+    )
 
     def predict(self, scores: npt.ArrayLike) -> npt.NDArray[np.float64]:
         """Return calibrated probabilities for ``scores``."""
@@ -225,6 +232,13 @@ class IsotonicCalibrator:
 
     thresholds: npt.NDArray[np.float64]
     values: npt.NDArray[np.float64]
+    assumption: str = field(
+        default=(
+            "The probability of the outcome does not decrease as the score increases, and the "
+            "training pairs are like the pairs to be calibrated."
+        ),
+        repr=False,
+    )
 
     def predict(self, scores: npt.ArrayLike) -> npt.NDArray[np.float64]:
         """Return calibrated probabilities for ``scores``."""

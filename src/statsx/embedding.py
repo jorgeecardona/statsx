@@ -119,7 +119,9 @@ import numpy.typing as npt
 from statsx import _accel
 from statsx._arrays import (
     Metric,
+    Rows,
     as_points,
+    as_rows,
     check_metric,
     cosine_of_chord,
     resolve_threads,
@@ -390,6 +392,13 @@ class UMAPFit:
     start: Start
     neighbor_source: NeighborSource
     supervision: Supervision | None
+    assumption: str = field(
+        default=(
+            "The rows lie on a manifold that is locally connected and roughly uniform in density, "
+            "so that a fuzzy neighbour graph of the stated size keeps its structure in the map."
+        ),
+        repr=False,
+    )
 
     @property
     def n_points(self) -> int:
@@ -1461,6 +1470,13 @@ class PCAFit:
     mean: npt.NDArray[np.float64]
     explained_variance: npt.NDArray[np.float64]
     total_variance: float
+    assumption: str = field(
+        default=(
+            "Directions of large variance carry the structure of interest; the columns are "
+            "centred and not scaled, and the components are linear."
+        ),
+        repr=False,
+    )
 
     @property
     def n_components(self) -> int:
@@ -1486,8 +1502,16 @@ class PCAFit:
         return _project(a, self.mean, self.components)
 
 
+def _column_mean(a: Rows) -> npt.NDArray[np.float64]:
+    """Return the column means, summed in float64 over blocks of rows (float32 is not copied)."""
+    total = np.zeros(a.shape[1])
+    for start in range(0, a.shape[0], _PCA_BLOCK):
+        total += a[start : start + _PCA_BLOCK].sum(axis=0, dtype=np.float64)
+    return total / a.shape[0]
+
+
 def _project(
-    a: npt.NDArray[np.float64],
+    a: Rows,
     mean: npt.NDArray[np.float64],
     components: npt.NDArray[np.float64],
 ) -> npt.NDArray[np.float64]:
@@ -1499,7 +1523,7 @@ def _project(
 
 
 def _directions(
-    a: npt.NDArray[np.float64], mean: npt.NDArray[np.float64], k: int
+    a: Rows, mean: npt.NDArray[np.float64], k: int
 ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """Return the first ``k`` principal directions as rows and the sum of squares along each."""
     n, d = a.shape
@@ -1530,6 +1554,9 @@ def pca(x: npt.ArrayLike, n_components: int) -> PCAFit:
 
     NumPy's linear algebra library decides how many threads the products use.
 
+    A float32 array is read in blocks and widened to float64 one block at a time, so it is not
+    copied whole. The result is the one of the float64 copy of the array.
+
     Args:
         x: The points, shape (n, d), finite.
         n_components: How many components, from 1 to min(n - 1, d).
@@ -1538,14 +1565,14 @@ def pca(x: npt.ArrayLike, n_components: int) -> PCAFit:
         ValueError: If ``x`` is not a finite (n, d) array, ``n_components`` is out of range, or
             all rows are equal.
     """
-    a = as_points(x)
+    a = as_rows(x)
     n, d = a.shape
     if not 1 <= n_components <= min(n - 1, d):
         raise ValueError(
             f"n_components must be between 1 and min(n - 1, d) = {min(n - 1, d)}, "
             f"got {n_components}"
         )
-    mean = a.mean(axis=0)
+    mean = _column_mean(a)
     total = 0.0
     for start in range(0, n, _PCA_BLOCK):
         block = a[start : start + _PCA_BLOCK] - mean

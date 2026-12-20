@@ -55,6 +55,14 @@ class DurationModel:
     prior: DurationPrior = field(repr=False)
     design: npt.NDArray[np.float64] = field(repr=False)
     log_durations: npt.NDArray[np.float64] = field(repr=False)
+    assumption: str = field(
+        default=(
+            "log(duration) is linear in log(1 + parameter) with independent normal noise of "
+            "constant variance, and a Normal-Inverse-Gamma prior; a new run comes from the same "
+            "process as the past runs."
+        ),
+        repr=False,
+    )
 
     @property
     def coefficients(self) -> dict[str, float]:

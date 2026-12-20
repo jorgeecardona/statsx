@@ -193,6 +193,13 @@ class RaschFit:
     infras: tuple[str, ...] = ()
     infra_shift: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros(0))
     infra_sd: float = 1.0
+    assumption: str = field(
+        default=(
+            "Each answer is independent given the ability of the person and the difficulty of the "
+            "item, with a logistic link and one discrimination for all items."
+        ),
+        repr=False,
+    )
 
     def _model(self, name: str) -> int:
         if name not in self.models:
@@ -640,6 +647,13 @@ class TokenFit:
     infras: tuple[str, ...] = ()
     n_censored: int = 0
     left_out: tuple[str, ...] = ()
+    assumption: str = field(
+        default=(
+            "log tokens is a model effect plus a task effect plus normal noise of constant "
+            "variance, with no interaction between model and task."
+        ),
+        repr=False,
+    )
 
     def _summarize(self, contrast: npt.NDArray[np.float64]) -> tuple[float, float]:
         scale = self.noise_sd * math.sqrt(float(contrast @ self.gram_pinv @ contrast))

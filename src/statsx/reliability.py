@@ -200,6 +200,13 @@ class OneFactorFit:
     heywood: tuple[int, ...]
     rmsr: float
     iterations: int
+    assumption: str = field(
+        default=(
+            "One common factor explains the covariance between the items; the rest is item noise "
+            "that is independent between items."
+        ),
+        repr=False,
+    )
 
     @property
     def standardized_loadings(self) -> Floats:

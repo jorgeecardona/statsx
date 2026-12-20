@@ -22,7 +22,7 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -150,6 +150,13 @@ class AnomalyScores:
     n_missing: int
     n_samples: int
     check: FilterCheck
+    assumption: str = field(
+        default=(
+            "The series is a level plus independent Gaussian noise, the level (and the slope, with a "
+            "trend) follows a Gaussian random walk, and the three variances stated are the true ones."
+        ),
+        repr=False,
+    )
 
 
 def _filter_level(y: Floats, noise: float, level: float) -> Floats:

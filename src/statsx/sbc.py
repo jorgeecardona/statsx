@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -74,6 +74,13 @@ class CalibrationCheck:
     parameters: tuple[ParameterCalibration, ...]
     alpha: float
     reasons: tuple[str, ...]
+    assumption: str = field(
+        default=(
+            "The ranks of the prior draws among the posterior draws are uniform when the sampler "
+            "is right; the check can show they are not and cannot show they are."
+        ),
+        repr=False,
+    )
 
     @property
     def passed(self) -> bool:

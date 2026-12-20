@@ -71,6 +71,8 @@ needs:
     must: true
     proofs:
       - "test:tests/test_result.py::test_estimate_exposes_estimate_interval_n_and_assumption_as_frozen_fields"
+      - "test:tests/test_assumptions.py::test_each_fit_and_check_class_has_an_assumption_field_with_text"
+      - "test:tests/test_assumptions.py::test_the_results_of_the_functions_carry_their_assumption"
     attestation:
       who: claude-sonnet-5-5
       date: '2026-12-16'

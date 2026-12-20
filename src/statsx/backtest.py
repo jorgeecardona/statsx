@@ -23,7 +23,7 @@ References:
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -96,6 +96,13 @@ class BacktestResult:
     horizon: int
     levels: tuple[float, ...]
     scores: tuple[OriginScore, ...]
+    assumption: str = field(
+        default=(
+            "The series at later origins behaves like the series at the origins tested; each "
+            "origin is forecast with only the data before it."
+        ),
+        repr=False,
+    )
 
     @property
     def n_origins(self) -> int:

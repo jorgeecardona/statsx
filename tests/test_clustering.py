@@ -326,6 +326,14 @@ def test_the_elbow_of_a_sample_is_the_elbow_of_the_sampled_rows_and_states_its_s
     assert np.array_equal(result.inertia, direct.inertia)
 
 
+def test_the_elbow_of_float32_rows_is_the_elbow_of_their_float64_copy() -> None:
+    x = _planted(4).astype(np.float32)
+    small = elbow_k(x, 9, seed=3)
+    copy = elbow_k(x.astype(np.float64), 9, seed=3)
+    assert np.array_equal(small.inertia, copy.inertia)
+    assert small.k == copy.k
+
+
 def test_the_elbow_refuses_a_sample_smaller_than_k_max() -> None:
     with pytest.raises(ValueError, match="max_samples"):
         elbow_k(_planted(3), 9, max_samples=8)

@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from statistics import NormalDist
 from typing import Literal
 
@@ -72,6 +72,14 @@ class GroupSequentialDesign:
     z_bounds: tuple[float, ...]
     nominal_p: tuple[float, ...]
     alpha_spent: tuple[float, ...]
+    assumption: str = field(
+        default=(
+            "The test statistics at the looks are jointly normal with the independent-increments "
+            "covariance of the planned information fractions, and the looks are at those "
+            "fractions."
+        ),
+        repr=False,
+    )
 
 
 def _normal_sf(z: float) -> float:

@@ -2332,3 +2332,24 @@ decisions:
     and both checks passed. On a series that follows an AR(1) with coefficient 0.9, 2.4% were flagged
     at a stated 1% and the call raised. With variances 4 times too small the whiteness check passed,
     the scale check failed, and 20% were flagged.'
+
+- id: D-88
+  text: 'Every fit and every test or check that a public function returns has a last field assumption:
+    str with a default, the assumption it rests on in one or two sentences, so a caller reads it on the
+    result (the classes are listed in tests/test_assumptions.py). pca and elbow_k with the Euclidean
+    metric read a float32 array where it is. pca widens one block of 4,096 rows at a time and sums the
+    column means in float64 over blocks, so its result has the bytes of the float64 copy; elbow_k passes
+    the array to kmeans (D-82).'
+  needs:
+  - ES-6
+  - MG-5
+  alternatives:
+  - 'A required assumption argument at every construction: not used; a default keeps code that builds
+    these classes working, and the test checks that every result of a function carries the text.'
+  - 'An assumption that depends on the options of the call (metric, likelihood): not written; the text
+    states the model and names the option.'
+  - 'float32 reading in hdbscan, dbscan, umap and the Gaussian mixture: not written; their kernels read
+    float64, and at 1,000,000 rows the time of the exact search, not the copy, stops them.'
+  consequences: 'pca of 100,000 x 128 float32 rows and elbow_k up to k = 4 added less than half the size of
+    the data to the peak memory (a float64 copy adds twice), and both equal their float64 copies bit for
+    bit.'

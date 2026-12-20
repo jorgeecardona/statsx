@@ -39,7 +39,7 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from statistics import NormalDist
 
 import numpy as np
@@ -195,6 +195,7 @@ class NormalFit:
     mean: float
     sd: float
     n: int
+    assumption: str = "The values are independent draws from one normal distribution."
 
     def cdf(self, x: npt.ArrayLike) -> npt.NDArray[np.float64]:
         """Return P(X <= x)."""
@@ -229,6 +230,13 @@ class LognormalFit:
     mu: float
     sigma: float
     n: int
+    assumption: str = field(
+        default=(
+            "The values are independent draws from one lognormal distribution: their logarithms "
+            "are normal."
+        ),
+        repr=False,
+    )
 
     def cdf(self, x: npt.ArrayLike) -> npt.NDArray[np.float64]:
         """Return P(X <= x); 0 for ``x <= 0``."""
@@ -267,6 +275,13 @@ class ShiftedExponentialFit:
     shift: float
     rate: float
     n: int
+    assumption: str = field(
+        default=(
+            "The values are independent draws from one shifted exponential distribution: a fixed "
+            "shift plus an exponential."
+        ),
+        repr=False,
+    )
 
     def cdf(self, x: npt.ArrayLike) -> npt.NDArray[np.float64]:
         """Return P(X <= x); 0 below the shift."""

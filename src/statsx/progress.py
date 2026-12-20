@@ -45,6 +45,13 @@ class ProgressModel:
     noise_rate: float
     n_runs: int
     n_checkpoints: int
+    assumption: str = field(
+        default=(
+            "Past runs are like the new run: log(true time left over the constant-rate "
+            "extrapolation) is linear in log(fraction done) with independent normal noise."
+        ),
+        repr=False,
+    )
 
     def remaining(
         self, elapsed: float, fraction: float, *, level: float = 0.9, seed: int = 0

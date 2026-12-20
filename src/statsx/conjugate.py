@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -32,6 +32,13 @@ class Beta:
 
     alpha: float
     beta: float
+    assumption: str = field(
+        default=(
+            "A Beta distribution for a probability, from independent Bernoulli or binomial trials "
+            "with one constant probability."
+        ),
+        repr=False,
+    )
 
     @property
     def mean(self) -> float:
@@ -55,6 +62,13 @@ class Gamma:
 
     shape: float
     rate: float
+    assumption: str = field(
+        default=(
+            "A Gamma distribution for a rate, from independent Poisson counts with one constant "
+            "rate over equal exposure."
+        ),
+        repr=False,
+    )
 
     @property
     def mean(self) -> float:
@@ -77,6 +91,13 @@ class Normal:
 
     mean: float
     sd: float
+    assumption: str = field(
+        default=(
+            "A Normal distribution for a mean, from independent normal values with a known "
+            "standard deviation."
+        ),
+        repr=False,
+    )
 
     @property
     def variance(self) -> float:
@@ -97,6 +118,13 @@ class Dirichlet:
     """Dirichlet distribution over category probabilities, one ``alpha`` per category."""
 
     alpha: tuple[float, ...]
+    assumption: str = field(
+        default=(
+            "A Dirichlet distribution over category probabilities, from independent draws from "
+            "one set of categories."
+        ),
+        repr=False,
+    )
 
     @property
     def mean(self) -> tuple[float, ...]:
@@ -162,6 +190,13 @@ class NormalInverseGamma:
     kappa: float
     shape: float
     scale: float
+    assumption: str = field(
+        default=(
+            "A Normal-Inverse-Gamma distribution for the mean and variance, from independent "
+            "normal values with one mean and one variance."
+        ),
+        repr=False,
+    )
 
     def __post_init__(self) -> None:
         positive = self.kappa > 0.0 and self.shape > 0.0 and self.scale > 0.0

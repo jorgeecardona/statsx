@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Every fit and every test or check in `statsx` has an `assumption` field with the assumption it rests on,
+  for example `KMeansFit.assumption`, `TrendFit.assumption` and `DurationModel.assumption`. It is the last
+  field and has a default, so code that builds these classes keeps working.
 - `anomaly_scores` in the new module `statsx.filtering` scores each value of a series by its standardised
   one-step error from a Gaussian local-level or local-trend filter (variances you state, exact diffuse
   start, missing values skipped) and flags the values beyond a false-alarm rate you state. It first
@@ -166,6 +169,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `pca` and `elbow_k` (Euclidean) read a float32 array where it is, one block of rows at a time, and no
+  longer copy it whole to float64. The results are the ones of the float64 copy. At 1,000,000 rows of 1,024
+  columns this saves 8 GB.
 - Python 3.14 and 3.15 are tested and supported.
 - `ols_line` and `OlsLine` in `statsx.correlation` are renamed `fit_line` and `LineFit`. There is no alias.
 

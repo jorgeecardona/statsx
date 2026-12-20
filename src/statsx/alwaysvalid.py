@@ -39,7 +39,7 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -64,6 +64,14 @@ class ConfidenceSequence:
     upper: npt.NDArray[np.float64]
     alpha: float
     sigma: float
+    assumption: str = field(
+        default=(
+            "The observations are independent and sub-Gaussian with the stated scale sigma (the "
+            "standard deviation for normal data, 0.5 for data in [0, 1]); "
+            "the sequence holds at every sample size at once."
+        ),
+        repr=False,
+    )
 
     def excludes(self, value: float) -> npt.NDArray[np.bool_]:
         """Return, at each step, whether ``value`` is outside the interval."""
@@ -90,6 +98,14 @@ class EProcess:
     e_value: npt.NDArray[np.float64]
     mu0: float
     alpha: float
+    assumption: str = field(
+        default=(
+            "The observations are independent and sub-Gaussian with the stated scale sigma (the "
+            "standard deviation for normal data, 0.5 for data in [0, 1]); "
+            "the e-value is a test martingale under the null."
+        ),
+        repr=False,
+    )
 
     def rejected(self) -> npt.NDArray[np.bool_]:
         """Return, at each step, whether the claim can be rejected at level ``alpha``."""

@@ -350,6 +350,13 @@ class BradleyTerryFit:
     position_bias: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros(0))
     bias_draws: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros((0, 0)))
     bias_sd: float = 1.0
+    assumption: str = field(
+        default=(
+            "Each comparison is independent, and the chance that one item wins depends only on "
+            "the strengths of the two items (Bradley-Terry, or Davidson with ties)."
+        ),
+        repr=False,
+    )
 
     def _judge(self, name: str) -> int:
         if name not in self.judges:

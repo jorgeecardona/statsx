@@ -140,6 +140,13 @@ class ValueOfInformation:
     best_action: int
     expected_utility: tuple[float, ...]
     n_draws: int
+    assumption: str = field(
+        default=(
+            "The draws are from the posterior of each action's value and the model of the values "
+            "is right."
+        ),
+        repr=False,
+    )
 
 
 def expected_value_of_information(utilities: npt.ArrayLike) -> ValueOfInformation:

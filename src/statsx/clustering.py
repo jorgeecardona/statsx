@@ -89,7 +89,7 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -234,6 +234,14 @@ class KMeansFit:
     metric: Metric = "euclidean"
     method: KMeansMethod = "lloyd"
     batch_size: int | None = None
+    assumption: str = field(
+        default=(
+            "Clusters are compact and of similar spread around their centres, the number of "
+            "clusters k is the one the caller chose, and distance is Euclidean or one minus the "
+            "cosine as stated by metric."
+        ),
+        repr=False,
+    )
 
     @property
     def k(self) -> int:
@@ -569,6 +577,13 @@ class GapResult:
     reference: ReferenceKind
     n_reference: int
     margins: npt.NDArray[np.float64]
+    assumption: str = field(
+        default=(
+            "The reference data, uniform on the box or on the principal components, are the model "
+            "of no clusters; the gap compares the k-means inertia with it."
+        ),
+        repr=False,
+    )
 
     @property
     def decision_margin(self) -> float:
@@ -789,6 +804,13 @@ class ElbowResult:
     scale: ElbowScale
     sensitivity: float
     n_samples: int
+    assumption: str = field(
+        default=(
+            "An elbow of the k-means inertia marks the number of clusters; it assumes the data "
+            "have compact clusters, and a curve from data with no clusters bends too."
+        ),
+        repr=False,
+    )
 
 
 def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
@@ -826,6 +848,8 @@ def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
     result records the number in ``n_samples``. A small or rare cluster can be missing from the
     sample, so the chosen k can differ from the k of every row.
 
+    With the Euclidean metric a float32 array is read where it is, as in ``kmeans``.
+
     Args:
         x: The points, shape (n, d), finite.
         k_max: Largest number of clusters tried, at most n.
@@ -849,7 +873,7 @@ def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
         if max_samples < k_max:
             raise ValueError(f"max_samples must be at least k_max = {k_max}, got {max_samples}")
         x = _sample_rows(x, max_samples, seed)
-    a = as_points(x)
+    a = as_rows(x) if metric == "euclidean" else as_points(x)
     if not (k_min >= 1 and k_min + _MIN_CURVE - 1 <= k_max <= a.shape[0]):
         raise ValueError(
             f"need 1 <= k_min <= k_max - 2 and k_max <= n = {a.shape[0]}, got {k_min} and {k_max}"
@@ -944,6 +968,14 @@ class GaussianMixtureFit:
     trace: npt.NDArray[np.float64]
     n_init: int
     n_degenerate: int
+    assumption: str = field(
+        default=(
+            "The rows are independent draws from a mixture of the stated number of Gaussian "
+            "components with the stated covariance kind; EM finds a local maximum of the "
+            "likelihood."
+        ),
+        repr=False,
+    )
 
     @property
     def k(self) -> int:
@@ -1235,6 +1267,13 @@ class DBSCANFit:
     eps: float
     min_samples: int
     metric: Metric = "euclidean"
+    assumption: str = field(
+        default=(
+            "Clusters are regions of density at least min_samples points within eps of a point, "
+            "all of one density; points in no such region are noise."
+        ),
+        repr=False,
+    )
 
     @property
     def n_clusters(self) -> int:
@@ -1391,6 +1430,13 @@ class HDBSCANFit:
     min_samples: int
     allow_single_cluster: bool
     metric: Metric = "euclidean"
+    assumption: str = field(
+        default=(
+            "Clusters are the most persistent regions of high density, found over all density "
+            "levels from the mutual reachability distance; points outside them are noise."
+        ),
+        repr=False,
+    )
 
     @property
     def n_clusters(self) -> int:

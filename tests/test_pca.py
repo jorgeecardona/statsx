@@ -121,3 +121,12 @@ def test_pca_checks_its_input() -> None:
         pca(np.ones((5, 3)), 1)
     with pytest.raises(ValueError, match="finite"):
         pca(np.full((5, 3), np.nan), 1)
+
+
+def test_pca_of_float32_rows_is_the_pca_of_their_float64_copy() -> None:
+    rng = np.random.default_rng(0)
+    x = (rng.standard_normal((9000, 12)) * np.linspace(1.0, 4.0, 12) + 1e3).astype(np.float32)
+    small, copy = pca(x, 4), pca(x.astype(np.float64), 4)
+    assert np.array_equal(small.mean, copy.mean)
+    assert np.array_equal(small.components, copy.components)
+    assert np.array_equal(small.scores, copy.scores)

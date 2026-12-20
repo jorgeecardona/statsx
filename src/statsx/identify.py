@@ -38,7 +38,7 @@ References:
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -74,6 +74,13 @@ class Identification:
     rounds: int
     delta: float
     epsilon: float
+    assumption: str = field(
+        default=(
+            "Each arm gives independent success or failure outcomes with one constant success "
+            "probability, and the arms are independent of each other."
+        ),
+        repr=False,
+    )
 
     @property
     def total_pulls(self) -> int:

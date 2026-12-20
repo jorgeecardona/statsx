@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from statistics import NormalDist
 
 import numpy as np
@@ -61,6 +61,13 @@ class ConvergenceCheck:
     rhat_max: float
     ess_min: float
     reasons: tuple[str, ...]
+    assumption: str = field(
+        default=(
+            "The chains sample the same stationary distribution; the check can show they do not "
+            "and cannot show they do."
+        ),
+        repr=False,
+    )
 
     @property
     def passed(self) -> bool:

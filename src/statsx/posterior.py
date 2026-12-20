@@ -22,7 +22,7 @@ References:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -171,6 +171,13 @@ class Comparison:
     difference: Interval
     n_draws: int
     mc_error: float
+    assumption: str = field(
+        default=(
+            "The draws are from the posteriors of A and B, which are independent, and the region "
+            "of practical equivalence is the one the caller stated."
+        ),
+        repr=False,
+    )
 
 
 def _posterior_draws(
