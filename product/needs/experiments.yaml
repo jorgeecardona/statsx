@@ -1,0 +1,21 @@
+needs:
+- id: EX-1
+  text: When the caller has a measure of each unit from before the experiment, they can
+    use it to get a tighter interval of the effect, and see how much variance it removed,
+    because without it the same experiment has to run longer.
+  sources:
+  - {kind: secondary, date: 2026-12-21, who: "Microsoft Experimentation Platform (article)", locator: "https://www.microsoft.com/en-us/research/articles/deep-dive-into-variance-reduction/"}
+  - {kind: secondary, date: 2026-12-21, who: "paper on arXiv, variance reduction in online experiments", locator: "https://arxiv.org/abs/2406.06834"}
+- id: EX-2
+  text: When the caller's metric is a ratio, or one unit gives many rows, they can get an
+    interval that counts the unit and not the row, because an interval over rows is too
+    narrow.
+  sources:
+  - {kind: secondary, date: 2026-12-21, who: "Anthropic (article on model evaluations)", locator: "https://www.anthropic.com/research/statistical-approach-to-model-evals"}
+  - {kind: secondary, date: 2026-12-21, who: "paper on arXiv", locator: "https://arxiv.org/abs/2406.06834"}
+- id: EX-3
+  text: When the caller reads an experiment, they can check whether the split of units
+    between the arms matches the split they set, also while the experiment runs, because
+    a broken split makes every other number wrong.
+  sources:
+  - {kind: secondary, date: 2026-12-21, who: "eBay (paper on arXiv)", locator: "https://arxiv.org/abs/2208.07766"}

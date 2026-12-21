@@ -39,6 +39,19 @@ written, and a test that runs the same steps. "Recipe" says whether it exists to
 | 16 | How many events did both of my lists miss? | two lists with matches | missed count, detection rate | filed | no |
 | 17 | What do the last weeks look like once late reports arrive? | counts by event and report date | completed estimate | filed | no |
 | 18 | Track a signal as it arrives and flag a break | a stream of values, noise levels | filtered state, forecast, alarm | partly | no |
+| 19 | Did B win, using what I knew before the test? | a measure per unit before the test | tighter effect interval | filed (EX-1) | no |
+| 20 | Did B win when my metric is a ratio or rows repeat per user? | rows with a unit id | interval that counts units | partly (EX-2) | no |
+| 21 | Is my traffic split broken? | units per arm, the planned split | stop or trust the test | filed (EX-3) | no |
+| 22 | Ship or not, with guardrail metrics? | one success metric, several guardrails | one decision with its error rate | idea | no |
+| 23 | What is the true accuracy from few human and many judge labels? | paired labels and judge labels | accuracy with interval | idea | no |
+| 24 | Did a percentile such as p95 change? | values per unit | quantile effect with interval | idea | no |
+| 25 | What was the effect when I randomised regions or time windows? | region and window outcomes | effect with clustered interval | idea | no |
+| 26 | What did a campaign in some regions do? | treated and other regions over time | effect with interval | partly | no |
+| 27 | What is the long-term effect of a short test? | past experiments with both horizons | surrogate estimate | idea | no |
+| 28 | Can I read the test while outcomes still arrive? | assignment and event times | interval valid at any time | idea | no |
+
+Rows 19 to 28 come from company blogs and papers read on 2026-12-21 (public, mostly about
+experiments). No statsx user asked for them.
 
 The recipe column is the next piece of work for rows 1 to 14: one page each, with a test of the
 same steps. Rows 15 to 18 wait for their needs.

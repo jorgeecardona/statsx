@@ -24,7 +24,8 @@ releases:
   text: >-
     Causal sensitivity and the next filtering methods: how strong a hidden confounder must be, the
     effect on those who complied, the filter one observation at a time, the smoother, the forecast
-    from a filter, and the anomaly that stays out of the state.
+    from a filter, the anomaly that stays out of the state, and the first three checks of an
+    experiment: variance reduction, ratio metrics and the split of units.
   needs:
   - CS-1
   - FL-1
@@ -33,3 +34,6 @@ releases:
   - FL-10
   - FL-11
   - CS-2
+  - EX-1
+  - EX-2
+  - EX-3
