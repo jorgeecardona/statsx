@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `anomaly_scores` takes `observation_variance` as one value for each step, for a series whose noise is known at each step (the log of a ratio of two counts), and `observation_scale` to allow for overdispersion.
+
 ## [0.2.0] - 2026-12-21
 
 What is in 0.2:

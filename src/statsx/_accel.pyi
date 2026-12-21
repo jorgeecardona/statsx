@@ -33,7 +33,10 @@ def nig_predict(
     seed: int,
 ) -> npt.NDArray[np.float64]: ...
 def filter_errors(
-    y: npt.NDArray[np.float64], noise: float, level: float, slope: float | None = None
+    y: npt.NDArray[np.float64],
+    noise: npt.NDArray[np.float64],
+    level: float,
+    slope: float | None = None,
 ) -> npt.NDArray[np.float64]: ...
 def fit_structural(
     y: npt.NDArray[np.float64],

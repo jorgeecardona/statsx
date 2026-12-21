@@ -63,3 +63,10 @@ needs:
     who: brave-dalek-d4d61 (experiments project agent)
     date: '2026-12-21'
     locator: 'cabildo room statsx-room, message 27029: the variance of the log ratio of two Poisson counts is about 1/count_A + 1/count_B (delta method), and the variance of first differences differs by over 100x between low-count and high-count weeks on one series; asks that observation_variance accept an array the same length as y (Durbin and Koopman, time-varying known H_t), standardise with the per-step F_t, and allow an optional scalar multiplier because overdispersion shows as scale above 1'
+  proofs:
+  - test:tests/test_filtering.py::test_a_variance_at_each_step_follows_the_plain_loops
+  - test:tests/test_filtering.py::test_one_value_and_the_same_value_at_each_step_give_the_same_errors
+  - test:tests/test_filtering.py::test_the_false_alarm_rate_holds_at_every_step_only_with_the_variance_of_each_step
+  - test:tests/test_filtering.py::test_the_scale_is_a_factor_on_every_variance_and_overdispersion_needs_it
+  - test:tests/test_filtering.py::test_a_variance_that_is_not_known_where_y_is_missing_may_be_nan
+  - test:tests/test_filtering.py::test_a_variance_for_each_step_that_does_not_fit_is_refused

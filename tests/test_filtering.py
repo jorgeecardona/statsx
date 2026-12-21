@@ -244,17 +244,21 @@ def test_bad_series_are_refused() -> None:
 
 
 def _reference_errors(
-    y: npt.NDArray[np.float64], noise: float, level: float, slope: float | None
+    y: npt.NDArray[np.float64],
+    noise: float | npt.NDArray[np.float64],
+    level: float,
+    slope: float | None,
 ) -> npt.NDArray[np.float64]:
     """The recursions of Durbin and Koopman, written as plain Python loops, for the Rust code."""
+    h = np.broadcast_to(np.asarray(noise, dtype=np.float64), y.shape)
     errors = np.full(y.size, np.nan)
     if slope is None:
-        mean, var = y[0], noise + level
+        mean, var = y[0], h[0] + level
         for t in range(1, y.size):
             if np.isnan(y[t]):
                 var += level
                 continue
-            forecast_var = var + noise
+            forecast_var = var + h[t]
             v = y[t] - mean
             errors[t] = v / np.sqrt(forecast_var)
             gain = var / forecast_var
@@ -262,13 +266,13 @@ def _reference_errors(
             var = var * (1.0 - gain) + level
         return errors
     m0, m1 = y[1], y[1] - y[0]
-    p00, p01, p11 = noise, noise, 2.0 * noise + level + slope
+    p00, p01, p11 = h[1], h[1], h[0] + h[1] + level + slope
     for t in range(2, y.size):
         m0 += m1
         p00, p01, p11 = p00 + 2.0 * p01 + p11 + level, p01 + p11, p11 + slope
         if np.isnan(y[t]):
             continue
-        forecast_var = p00 + noise
+        forecast_var = p00 + h[t]
         v = y[t] - m0
         errors[t] = v / np.sqrt(forecast_var)
         k0, k1 = p00 / forecast_var, p01 / forecast_var
@@ -285,12 +289,123 @@ def test_the_compiled_filter_equals_the_plain_loops(slope: float | None) -> None
     y[[50, 51, 300]] = np.nan
     expected = _reference_errors(y, 1.0, 0.2, slope)
     got = (
-        _accel.filter_errors(y, 1.0, 0.2)
+        _accel.filter_errors(y, np.ones(y.size), 0.2)
         if slope is None
-        else _accel.filter_errors(y, 1.0, 0.2, slope)
+        else _accel.filter_errors(y, np.ones(y.size), 0.2, slope)
     )
     assert np.array_equal(np.isnan(got), np.isnan(expected))
     assert got[~np.isnan(got)] == pytest.approx(expected[~np.isnan(expected)], rel=1e-12)
+
+
+@pytest.mark.parametrize("slope", [None, 0.01])
+def test_a_variance_at_each_step_follows_the_plain_loops(slope: float | None) -> None:
+    rng = np.random.default_rng(13)
+    noise = np.exp(rng.uniform(-2.0, 3.0, size=400))
+    y = np.cumsum(rng.normal(scale=0.1, size=400)) + rng.normal(size=400) * np.sqrt(noise)
+    y[[60, 200]] = np.nan
+    expected = _reference_errors(y, noise, 0.2, slope)
+    result = anomaly_scores(
+        y,
+        false_alarm_rate=0.05,
+        observation_variance=noise,
+        level_variance=0.2,
+        slope_variance=slope,
+        require=False,
+    )
+    ok = ~np.isnan(expected)
+    assert np.array_equal(np.isnan(result.errors), ~ok)
+    assert result.errors[ok] == pytest.approx(expected[ok], rel=1e-12)
+
+
+def test_one_value_and_the_same_value_at_each_step_give_the_same_errors() -> None:
+    rng = np.random.default_rng(14)
+    y = rng.normal(size=100)
+    one = anomaly_scores(
+        y, false_alarm_rate=0.05, observation_variance=0.7, level_variance=0.1, require=False
+    )
+    many = anomaly_scores(
+        y,
+        false_alarm_rate=0.05,
+        observation_variance=np.full(100, 0.7),
+        level_variance=0.1,
+        require=False,
+    )
+    assert np.array_equal(one.errors, many.errors, equal_nan=True)
+
+
+def test_the_false_alarm_rate_holds_at_every_step_only_with_the_variance_of_each_step() -> None:
+    # Log ratio of two Poisson counts: variance about 1/a + 1/b, 100 times larger in some weeks.
+    rng = np.random.default_rng(15)
+    n = 4000
+    a = rng.choice([8.0, 800.0], size=n)
+    b = a * 1.0
+    noise = 1.0 / a + 1.0 / b
+    y = rng.normal(size=n) * np.sqrt(noise)
+    few = noise > 0.1  # low counts, large variance
+    each = anomaly_scores(
+        y, false_alarm_rate=0.05, observation_variance=noise, level_variance=0.0, require=False
+    )
+    one = anomaly_scores(
+        y,
+        false_alarm_rate=0.05,
+        observation_variance=float(noise.mean()),
+        level_variance=0.0,
+        require=False,
+    )
+    assert each.flagged[1:][few[1:]].mean() == pytest.approx(0.05, abs=0.02)
+    assert each.flagged[1:][~few[1:]].mean() == pytest.approx(0.05, abs=0.02)
+    assert one.flagged[1:][few[1:]].mean() > 0.1
+    assert one.flagged[1:][~few[1:]].mean() < 0.02
+
+
+def test_the_scale_is_a_factor_on_every_variance_and_overdispersion_needs_it() -> None:
+    rng = np.random.default_rng(16)
+    noise = np.exp(rng.uniform(-3.0, 1.0, size=600))
+    y = rng.normal(size=600) * np.sqrt(noise * 2.5)
+    settings = {"false_alarm_rate": 0.05, "level_variance": 0.0}
+    with pytest.raises(FilterCheckError, match="variance 1"):
+        anomaly_scores(y, observation_variance=noise, **settings)  # type: ignore[arg-type]
+    scaled = anomaly_scores(
+        y,
+        observation_variance=noise,
+        observation_scale=2.5,
+        **settings,  # type: ignore[arg-type]
+    )
+    by_hand = anomaly_scores(
+        y,
+        observation_variance=noise * 2.5,
+        **settings,  # type: ignore[arg-type]
+    )
+    assert scaled.check.passed
+    assert np.array_equal(scaled.errors, by_hand.errors, equal_nan=True)
+
+
+def test_a_variance_that_is_not_known_where_y_is_missing_may_be_nan() -> None:
+    y = np.array([1.0, 2.0, np.nan, 1.5, 2.5, 1.0, 2.0])
+    noise = np.array([1.0, 1.0, np.nan, 1.0, 1.0, 1.0, 1.0])
+    result = anomaly_scores(
+        y, false_alarm_rate=0.05, observation_variance=noise, level_variance=0.1, require=False
+    )
+    assert result.n_missing == 1
+    assert np.isfinite(result.errors[[1, 3, 4, 5, 6]]).all()
+
+
+def test_a_variance_for_each_step_that_does_not_fit_is_refused() -> None:
+    y = np.arange(10.0)
+    settings = {"false_alarm_rate": 0.05, "level_variance": 0.1}
+    with pytest.raises(ValueError, match="one for each of the 10"):
+        anomaly_scores(y, observation_variance=np.ones(9), **settings)  # type: ignore[arg-type]
+    bad = np.ones(10)
+    bad[4] = 0.0
+    with pytest.raises(ValueError, match="position 4"):
+        anomaly_scores(y, observation_variance=bad, **settings)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="observation_scale"):
+        anomaly_scores(
+            y,
+            observation_variance=1.0,
+            observation_scale=0.0,
+            **settings,  # type: ignore[arg-type]
+        )
 
 
 def test_anomaly_scores_uses_the_compiled_filter(monkeypatch: pytest.MonkeyPatch) -> None:

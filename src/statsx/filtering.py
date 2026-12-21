@@ -160,12 +160,12 @@ class AnomalyScores:
     )
 
 
-def _filter_level(y: Floats, noise: float, level: float) -> Floats:
+def _filter_level(y: Floats, noise: Floats, level: float) -> Floats:
     """Return the standardised errors of the local level model from the second observation."""
     return _accel.filter_errors(np.ascontiguousarray(y), noise, level)
 
 
-def _filter_trend(y: Floats, noise: float, level: float, slope: float) -> Floats:
+def _filter_trend(y: Floats, noise: Floats, level: float, slope: float) -> Floats:
     """Return the standardised errors of the local linear trend from the third observation."""
     return _accel.filter_errors(np.ascontiguousarray(y), noise, level, slope)
 
@@ -239,6 +239,29 @@ def _check_variance(name: str, value: float, *, positive: bool) -> None:
         )
 
 
+def _noise_by_step(variance: float | npt.ArrayLike, scale: float, y: Floats) -> Floats:
+    """Return the observation variance at each step, times ``scale``, as an array as long as ``y``."""
+    _check_variance("observation_scale", scale, positive=True)
+    v = np.asarray(variance, dtype=np.float64)
+    if v.ndim == 0:
+        _check_variance("observation_variance", float(v), positive=True)
+        return np.full(y.size, float(v) * scale)
+    if v.ndim != 1 or v.size != y.size:
+        raise ValueError(
+            f"observation_variance must be one value or one for each of the {y.size} "
+            f"observations, got shape {v.shape}"
+        )
+    seen = ~np.isnan(y)
+    bad = seen & ~(np.isfinite(v) & (v > 0.0))
+    if np.any(bad):
+        t = int(np.flatnonzero(bad)[0])
+        raise ValueError(
+            f"observation_variance must be finite and above 0 where y is observed, "
+            f"got {v[t]} at position {t}"
+        )
+    return np.where(seen, v, 1.0) * scale
+
+
 def _check_settings(rate: float, level: float, alternative: str) -> None:
     if not 0.0 < rate < 1.0:
         raise ValueError(f"false_alarm_rate must be in (0, 1), got {rate}")
@@ -269,9 +292,10 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
     y: npt.ArrayLike,
     *,
     false_alarm_rate: float,
-    observation_variance: float,
+    observation_variance: float | npt.ArrayLike,
     level_variance: float,
     slope_variance: float | None = None,
+    observation_scale: float = 1.0,
     alternative: Alternative = "two-sided",
     train: int | None = None,
     lags: int | None = None,
@@ -283,7 +307,7 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
     The model is the local level model of Durbin and Koopman (2012, chapter 2): the series is a
     level plus noise, and the level moves by a random step each time. With ``slope_variance``
     it is the local linear trend: the level also moves by a slope that itself moves by a random
-    step. The caller states the variances. The state starts diffuse (exact, chapter 5), so the
+    step. The caller states the variances. The observation variance may differ at each step. The state starts diffuse (exact, chapter 5), so the
     first observation of a level model has no error, and the first two of a trend model.
 
     An error is ``(y_t - forecast_t) / sd_t``, with the forecast made from the observations
@@ -317,10 +341,16 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
             goes on without it. The first 1 (level) or 2 (trend) values must not be missing.
         false_alarm_rate: Probability, in (0, 1), that one observation is flagged when the model
             is right. There is no default: the caller states it.
-        observation_variance: Variance of the noise around the level, above 0.
+        observation_variance: Variance of the noise around the level, above 0. One value for
+            every step, or a 1-D array with one value for each observation of ``y`` (known at each
+            step, for example ``1 / a + 1 / b`` for the log of a ratio of two counts ``a`` and
+            ``b``). Where ``y`` is missing its value is not used and may be NaN.
         level_variance: Variance of the random step of the level, at least 0.
         slope_variance: Variance of the random step of the slope, at least 0. None gives a model
             without a slope.
+        observation_scale: Factor on every observation variance, above 0. 1 trusts the variances
+            as given. A value above 1 allows for overdispersion: counts that vary more than
+            Poisson give an error scale above 1 and a failed scale check.
         alternative: ``"two-sided"``, ``"greater"`` or ``"less"``.
         train: Number of leading observations whose errors are checked. None checks all.
         lags: Lags of the Ljung-Box test. None takes ``min(10, n / 5)``, with ``n`` the errors in
@@ -334,16 +364,16 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
             missing, a variance or a rate is out of range, or the window holds too few errors.
     """
     _check_settings(false_alarm_rate, check_level, alternative)
-    _check_variance("observation_variance", observation_variance, positive=True)
     _check_variance("level_variance", level_variance, positive=False)
     if slope_variance is not None:
         _check_variance("slope_variance", slope_variance, positive=False)
     leading = 1 if slope_variance is None else 2
     a = _as_series(y, leading, train)
+    noise = _noise_by_step(observation_variance, observation_scale, a)
     if slope_variance is None:
-        errors = _filter_level(a, observation_variance, level_variance)
+        errors = _filter_level(a, noise, level_variance)
     else:
-        errors = _filter_trend(a, observation_variance, level_variance, slope_variance)
+        errors = _filter_trend(a, noise, level_variance, slope_variance)
     check = _check(errors, train, lags, check_level)
     if require:
         check.require()

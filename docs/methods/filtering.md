@@ -109,6 +109,33 @@ print(high.n_missing, np.flatnonzero(high.flagged), round(high.threshold, 3))
 3 [ 48 173 250] 2.326
 ```
 
+## A variance for each step
+
+Give `observation_variance` as an array when the noise is known at each step. The log of a ratio of
+two counts `a` and `b` has variance about `1 / a + 1 / b`, which is far larger in a week of few
+counts than in a week of many. One value for all weeks flags too often in the first and too rarely in
+the second. The array has one value for each observation. Where `y` is missing its value is not used.
+
+``python
+rng = np.random.default_rng(3)
+a = rng.choice([8.0, 800.0], size=2000)
+noise = 2.0 / a
+log_ratio = rng.normal(size=2000) * np.sqrt(noise)
+each = anomaly_scores(
+    log_ratio, false_alarm_rate=0.05, observation_variance=noise, level_variance=0.0
+)
+few = noise > 0.1
+print(round(each.flagged[few].mean(), 2), round(each.flagged[~few].mean(), 2))
+``
+
+``text
+0.05 0.05
+``
+
+Counts that vary more than Poisson give errors with scale above 1, and the scale check fails.
+`observation_scale` multiplies every variance. Set it to the scale you measured, or leave it at 1 and
+read the check as a sign that the variances are too small.
+
 ## References
 
 Durbin, J., & Koopman, S. J. (2012). *Time Series Analysis by State Space Methods*, 2nd ed. Oxford University
