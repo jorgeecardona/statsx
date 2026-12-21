@@ -1,0 +1,28 @@
+needs:
+- id: CS-1
+  text: When the caller has an effect from data that were not randomised, they can
+    see how strong a hidden confounder must be to remove it, from the effect and its
+    interval alone, because the effect by itself hides that, and the result says it
+    does not show whether such a confounder exists.
+  sources:
+  - kind: assumption
+    who: claude-fable-5-2 (research agent, via pm)
+    date: '2026-12-21'
+- id: CS-2
+  text: When the caller assigned a treatment at random and some units did not take
+    it, they can get the effect on the units that complied, with an interval that
+    stays valid when assignment barely moves uptake, and are refused a point estimate
+    when it does not, because the per-assignment effect is diluted.
+  sources:
+  - kind: assumption
+    who: claude-fable-5-2 (research agent, via pm)
+    date: '2026-12-21'
+- id: CS-3
+  text: When the caller has a treatment that was not randomised and the covariates
+    that drove it, they can get an average effect that is right if either the outcome
+    model or the propensity model is right, and are refused when the overlap is poor,
+    because weights from a propensity near 0 or 1 decide the answer.
+  sources:
+  - kind: assumption
+    who: claude-fable-5-2 (research agent, via pm)
+    date: '2026-12-21'

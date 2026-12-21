@@ -20,3 +20,16 @@ releases:
   - TS-20
   - TS-22
   - TS-21
+- id: statsx-0.3
+  text: >-
+    Causal sensitivity and the next filtering methods: how strong a hidden confounder must be, the
+    effect on those who complied, the filter one observation at a time, the smoother, the forecast
+    from a filter, and the anomaly that stays out of the state.
+  needs:
+  - CS-1
+  - FL-1
+  - FL-8
+  - FL-9
+  - FL-10
+  - FL-11
+  - CS-2

@@ -80,3 +80,37 @@ needs:
       with per-step variance (about 16 percent in low-count weeks with one value), the
       scale factor for overdispersion, NaN where y is missing, and refusal of a wrong
       length. Evidence for the need is one consumer message (secondary).
+- id: FL-8
+  text: When the caller has the whole series, they can get the level at each past
+    date from all the data, and see from the auxiliary residuals whether a surprise
+    was one bad value or a lasting shift, and the result says that smoothed values
+    use the future and are not for an alarm.
+  sources:
+  - kind: assumption
+    who: claude-fable-5-2 (research agent, via pm)
+    date: '2026-12-21'
+- id: FL-9
+  text: When the caller has a filter, they can forecast several steps ahead with an
+    interval, and are told the interval takes the variances as known and is refused
+    when the filter check fails.
+  sources:
+  - kind: assumption
+    who: claude-fable-5-2 (research agent, via pm)
+    date: '2026-12-21'
+- id: FL-10
+  text: When a value is flagged as an anomaly, the caller can keep it out of the state,
+    so one bad value does not move the level and hide the next ones, and are refused
+    after a stated run of skipped values, because that is a shift and not an outlier.
+  sources:
+  - kind: assumption
+    who: claude-fable-5-2 (research agent, via pm)
+    date: '2026-12-21'
+- id: FL-11
+  text: When the caller uses an exponentially weighted mean, they can see the local
+    level model it is optimal for and get the weight from two variances, and are refused
+    when the variances change by step or values are missing, because the equivalence
+    holds only for constant variances.
+  sources:
+  - kind: assumption
+    who: claude-fable-5-2 (research agent, via pm)
+    date: '2026-12-21'
