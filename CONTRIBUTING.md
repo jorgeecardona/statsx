@@ -18,6 +18,15 @@ result:
 - Keep the diff small and typed (pyright runs strict), add a `CHANGELOG.md` entry, and do not
   reformat unrelated files.
 
+## Where to start
+
+1. Pick an issue labelled `good first issue` in the
+   [issue tracker](https://gitlab.com/cardona-oss/statsx/-/issues), or open one to say what you
+   want to change.
+2. Each method has a methods page in `docs/methods/`. A fix to a formula or an assumption needs
+   a change to that page too.
+3. Run `make check` before you open a merge request.
+
 ## Development and CI
 
 The toolchain is pinned with [proto](https://moonrepo.dev/proto) (`.prototools`: `moon` + `uv`)
