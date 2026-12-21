@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 What is in 0.2:
 
+- Not in 0.2: the switch from `fastumap` (MG-5). `fastumap` is deprecated. The speed page still
+  compares the two on the calls both have.
 - Every fit, test and check has an `assumption` field that says what the number rests on.
 - Checks that look for what contradicts the assumption: `TrendFit.predictive_check`,
   `DurationModel.check`, and `normality` on the paired tests. `anomaly_scores` refuses to flag when its
