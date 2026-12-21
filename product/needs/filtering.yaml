@@ -70,3 +70,13 @@ needs:
   - test:tests/test_filtering.py::test_the_scale_is_a_factor_on_every_variance_and_overdispersion_needs_it
   - test:tests/test_filtering.py::test_a_variance_that_is_not_known_where_y_is_missing_may_be_nan
   - test:tests/test_filtering.py::test_a_variance_for_each_step_that_does_not_fit_is_refused
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-21'
+    kind: ai
+    verdict: pass
+    comment: Tests cover a variance per step equal to the plain loops, one value equal
+      to the same value at each step, the false-alarm rate holding at every step only
+      with per-step variance (about 16 percent in low-count weeks with one value), the
+      scale factor for overdispersion, NaN where y is missing, and refusal of a wrong
+      length. Evidence for the need is one consumer message (secondary).
