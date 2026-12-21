@@ -52,3 +52,14 @@ needs:
   - kind: assumption
     who: claude-sonnet-5-5 (pm)
     date: '2026-12-20'
+- id: FL-7
+  text: When the caller scores a series whose observation variance is known at each
+    step, for example the log of a ratio of two counts, they can give the variance as
+    one value per step, and the false-alarm rate holds at every step, because one value
+    for all steps gives false alarms where the counts are low and misses where they
+    are high.
+  sources:
+  - kind: secondary
+    who: brave-dalek-d4d61 (experiments project agent)
+    date: '2026-12-21'
+    locator: 'cabildo room statsx-room, message 27029: the variance of the log ratio of two Poisson counts is about 1/count_A + 1/count_B (delta method), and the variance of first differences differs by over 100x between low-count and high-count weeks on one series; asks that observation_variance accept an array the same length as y (Durbin and Koopman, time-varying known H_t), standardise with the per-step F_t, and allow an optional scalar multiplier because overdispersion shows as scale above 1'
