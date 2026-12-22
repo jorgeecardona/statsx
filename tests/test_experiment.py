@@ -288,3 +288,25 @@ def test_the_compiled_ratio_equals_a_plain_python_sum_of_log_gamma() -> None:
         - float(last @ np.log(shares))
     )
     assert got.log_ratio == pytest.approx(expected, abs=1e-8)
+
+
+def test_unit_labels_can_be_any_integers_or_strings_with_the_same_result() -> None:
+    rng = np.random.default_rng(18)
+    y, x, arm, unit = _units(rng, 80, 4, 0.1)
+    dense = ratio_effect(y, x, arm, unit=unit)
+    sparse = ratio_effect(y, x, arm, unit=unit * 10**12 - 5 * 10**15)
+    text = ratio_effect(y, x, arm, unit=np.array([f"user-{u}" for u in unit]))
+    for other in (sparse, text):
+        assert other.effect == pytest.approx(dense.effect, abs=1e-12)
+        assert other.se == pytest.approx(dense.se, abs=1e-12)
+        assert other.design_effect == pytest.approx(dense.design_effect, abs=1e-12)
+
+
+def test_the_design_effect_equals_the_ratio_of_the_two_standard_errors_by_the_plain_formula() -> (
+    None
+):
+    rng = np.random.default_rng(19)
+    y, x, arm, unit = _units(rng, 60, 5, 0.1)
+    got = ratio_effect(y, x, arm, unit=unit)
+    row = ratio_effect(y, x, arm)
+    assert got.design_effect == pytest.approx(got.se / row.se, rel=1e-9)

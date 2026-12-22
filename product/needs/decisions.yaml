@@ -2429,8 +2429,10 @@ decisions:
     states level; prior_strength defaults to 1000 units. The need EX-3 cites the eBay paper (arXiv 2208.07766),
     which uses a sequential test of the sample ratio; statsx implements the mixture method of Lindon and
     Malek, and cites both. The likelihood ratio of the looks is Rust (rust/src/experiment.rs, split_log_ratio): 100,000 looks take 9 ms.
-    adjusted_effect and ratio_effect are NumPy, one pass over the units plus a small least squares: 1,000,000
-    units with 3 covariates take 0.2 s, and 1,000,000 rows of 200,000 units take 0.08 s, on 4 threads.'
+    The sums by unit of ratio_effect are Rust too (unit_totals, one pass, no sort): 1,000,000 rows take 20 ms,
+    against 63 ms for pandas and NumPy, after a first version that sorted the labels took 71 ms. adjusted_effect
+    is one NumPy least squares per arm: 1,000,000 units with 3 covariates take 209 ms against 249 ms for
+    statsmodels OLS, so it stays in NumPy. Timings are in docs/recipes/speed-against-statsmodels.md.'
   needs:
   - EX-1
   - EX-2

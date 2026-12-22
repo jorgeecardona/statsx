@@ -330,25 +330,35 @@ class RatioEffect:
     )
 
 
+def _codes(labels: npt.NDArray[np.generic]) -> npt.NDArray[np.int64]:
+    """Return integer codes of the unit labels: the labels themselves when they are integers."""
+    if np.issubdtype(labels.dtype, np.integer):
+        return np.ascontiguousarray(labels, dtype=np.int64)
+    return np.ascontiguousarray(np.unique(labels, return_inverse=True)[1], dtype=np.int64)
+
+
 def _by_unit(
     y: Floats, x: Floats, treated: npt.NDArray[np.bool_], unit: npt.ArrayLike
-) -> tuple[Floats, Floats, npt.NDArray[np.bool_]]:
+) -> tuple[Floats, Floats, npt.NDArray[np.bool_], Floats]:
     labels = np.asarray(unit)
     if labels.ndim != 1 or labels.size != y.size:
         raise ValueError(f"unit must be a 1-D array with one value per row ({y.size})")
-    _, inverse = np.unique(labels, return_inverse=True)
-    count = int(inverse.max()) + 1
-    in_treatment = np.bincount(inverse, weights=treated.astype(np.float64), minlength=count)
-    rows = np.bincount(inverse, minlength=count)
+    totals_y, totals_x, in_treatment, rows, moments = _accel.unit_totals(
+        _codes(labels), np.ascontiguousarray(y), np.ascontiguousarray(x), treated.astype(np.float64)
+    )
     if np.any((in_treatment > 0) & (in_treatment < rows)):
         raise ExperimentCheckError(
             "a unit has rows in both arms: assign by unit, or the interval does not count units"
         )
-    return (
-        np.bincount(inverse, weights=y, minlength=count),
-        np.bincount(inverse, weights=x, minlength=count),
-        in_treatment > 0,
-    )
+    return totals_y, totals_x, in_treatment > 0, moments
+
+
+def _row_variance(moments: Floats) -> float:
+    """Return the delta-method variance of a ratio from the raw moments of its rows."""
+    n, sx, sy, sxx, sxy, syy = (float(v) for v in moments)
+    ratio = sy / sx
+    squares = syy - 2.0 * ratio * sxy + ratio * ratio * sxx
+    return squares / (n - 1.0) / (n * (sx / n) ** 2)
 
 
 def _ratio_variance(y: Floats, x: Floats) -> tuple[float, float, float]:
@@ -407,10 +417,11 @@ def ratio_effect(  # noqa: PLR0913 (settings are keyword-only)
     if np.any(x < 0.0):
         raise ValueError("denominator must be at least 0")
     treated = _arms(arm, y.size)
+    moments: Floats | None = None
     if unit is None:
         uy, ux, ut = y, x, treated
     else:
-        uy, ux, ut = _by_unit(y, x, treated, unit)
+        uy, ux, ut, moments = _by_unit(y, x, treated, unit)
     floor = MIN_UNITS_RATIO if require else 2
     n1, n0 = int(ut.sum()), int((~ut).sum())
     if min(n1, n0) < floor:
@@ -431,8 +442,8 @@ def ratio_effect(  # noqa: PLR0913 (settings are keyword-only)
     se = math.sqrt(v1 + v0)
     z = float(norm_ppf((1.0 + level) / 2.0))
     design: float | None = None
-    if unit is not None:
-        row_se = math.sqrt(sum(_ratio_variance(y[f], x[f])[1] for f in (treated, ~treated)))
+    if moments is not None:
+        row_se = math.sqrt(_row_variance(moments[:6]) + _row_variance(moments[6:]))
         design = se / row_se if row_se > 0.0 else 1.0
     return RatioEffect(
         effect=r1 - r0,

@@ -80,6 +80,18 @@ def kalman_smooth(
     npt.NDArray[np.float64],
     npt.NDArray[np.float64],
 ]: ...
+def unit_totals(
+    codes: npt.NDArray[np.int64],
+    y: npt.NDArray[np.float64],
+    x: npt.NDArray[np.float64],
+    treated: npt.NDArray[np.float64],
+) -> tuple[
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+]: ...
 def split_log_ratio(
     counts: npt.NDArray[np.float64], shares: npt.NDArray[np.float64], strength: float
 ) -> npt.NDArray[np.float64]: ...
