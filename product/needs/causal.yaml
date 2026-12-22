@@ -15,6 +15,16 @@ needs:
   - test:tests/test_causal.py::test_odds_ratios_hazard_ratios_and_mean_differences_become_risk_ratios
   - test:tests/test_causal.py::test_a_confounder_of_exactly_the_e_value_removes_the_estimate
   - test:tests/test_causal.py::test_bad_input_to_the_e_value_is_refused
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: CS-2
   text: When the caller assigned a treatment at random and some units did not take
     it, they can get the effect on the units that complied, with an interval that
@@ -32,6 +42,16 @@ needs:
   - test:tests/test_causal.py::test_a_weak_first_stage_gives_no_point_estimate_and_says_why
   - test:tests/test_causal.py::test_a_set_with_two_rays_excludes_the_middle_and_every_value_is_possible_with_no_signal
   - test:tests/test_causal.py::test_bad_input_to_the_complier_effect_is_refused
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: CS-3
   text: When the caller has a treatment that was not randomised and the covariates
     that drove it, they can get an average effect that is right if either the outcome

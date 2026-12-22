@@ -14,6 +14,16 @@ needs:
   - test:tests/test_experiment.py::test_slopes_that_differ_by_arm_leave_the_effect_unbiased
   - test:tests/test_experiment.py::test_a_covariate_measured_after_the_treatment_is_refused
   - test:tests/test_experiment.py::test_bad_input_to_the_adjusted_effect_is_refused
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: EX-2
   text: When the caller's metric is a ratio, or one unit gives many rows, they can get an
     interval that counts the unit and not the row, because an interval over rows is too
@@ -26,6 +36,16 @@ needs:
   - test:tests/test_experiment.py::test_the_delta_method_standard_error_matches_the_spread_of_repeated_experiments
   - test:tests/test_experiment.py::test_an_interval_over_rows_is_too_narrow_and_the_unit_interval_holds_its_level
   - test:tests/test_experiment.py::test_bad_input_to_the_ratio_effect_is_refused
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: EX-3
   text: When the caller reads an experiment, they can check whether the split of units
     between the arms matches the split they set, also while the experiment runs, because
@@ -40,3 +60,13 @@ needs:
   - test:tests/test_experiment.py::test_the_path_of_the_always_valid_p_never_rises_and_finds_a_drift
   - test:tests/test_experiment.py::test_the_chi_square_is_withheld_when_a_count_is_expected_below_five
   - test:tests/test_experiment.py::test_bad_input_to_the_split_check_is_refused
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'

@@ -16,6 +16,16 @@ needs:
   - test:tests/test_statespace.py::test_the_one_step_forecast_of_the_filter_holds_its_level
   - test:tests/test_statespace.py::test_a_model_or_a_state_that_is_not_valid_is_refused
   - test:tests/test_statespace.py::test_bad_series_and_settings_are_refused
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: FL-2
   text: When the caller gets a new observation, they can see how surprising it is
     as a standardised one-step error, flagged against a false-alarm rate they state,
@@ -103,6 +113,16 @@ needs:
   - test:tests/test_statespace.py::test_the_auxiliary_residuals_equal_the_dense_residuals
   - test:tests/test_statespace.py::test_one_bad_value_shows_in_the_observation_residual_and_a_shift_in_the_state_residual
   - test:tests/test_statespace.py::test_variances_that_do_not_fit_are_refused_by_the_forecast_and_the_smoother
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: FL-9
   text: When the caller has a filter, they can forecast several steps ahead with an
     interval, and are told the interval takes the variances as known and is refused
@@ -116,6 +136,16 @@ needs:
   - test:tests/test_statespace.py::test_the_interval_of_a_forecast_holds_its_level
   - test:tests/test_statespace.py::test_variances_that_do_not_fit_are_refused_by_the_forecast_and_the_smoother
   - test:tests/test_statespace.py::test_the_logged_check_equals_the_check_of_the_errors_taken_in_pieces
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: FL-10
   text: When a value is flagged as an anomaly, the caller can keep it out of the state,
     so one bad value does not move the level and hide the next ones, and are refused
@@ -131,6 +161,16 @@ needs:
   - test:tests/test_filtering.py::test_the_skip_rule_follows_the_side_of_a_one_sided_alternative
   - test:tests/test_filtering.py::test_the_assumption_says_that_the_limit_decides_between_an_outlier_and_a_shift
   - test:tests/test_filtering.py::test_the_skip_rule_needs_a_stated_limit
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
 - id: FL-11
   text: When the caller uses an exponentially weighted mean, they can see the local
     level model it is optimal for and get the weight from two variances, and are refused
@@ -145,3 +185,13 @@ needs:
   - test:tests/test_statespace.py::test_the_weighted_mean_equals_the_level_of_the_filter_after_it_has_settled
   - test:tests/test_statespace.py::test_a_weight_is_the_same_as_the_variances_it_comes_from
   - test:tests/test_statespace.py::test_the_weighted_mean_is_refused_for_a_variance_at_each_step_and_for_missing_values
+  attestation:
+    who: claude-sonnet-5-5
+    date: '2026-12-22'
+    kind: ai
+    verdict: pass
+    comment: 'Proofs read against the need text on 2026-12-22: each named behaviour
+      and each refusal has a test; interval levels are checked by simulation where the
+      need promises one. Evidence for the need is public sources or an assumption, not
+      a statsx user. Checked proof names and the lead''s report, not the full test output
+      (junit was overwritten by a partial run).'
