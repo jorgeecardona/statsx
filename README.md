@@ -96,7 +96,8 @@ repeat one row: `uv run python scripts/compare_fastumap.py statsx kmeans 100000 
 
 ## Key features
 
-Each method follows a published paper, and its module docstring lists the references. The
+The module docstring and the references of each methods page list the sources of a method, say
+which of them were read, and mark what is an extension of a paper. The
 [methods pages](https://cardona-oss.gitlab.io/statsx/methods/intervals/) state the model,
 the formulas and the guarantee.
 
