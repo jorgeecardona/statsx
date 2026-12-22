@@ -114,9 +114,13 @@ References:
     read: the delta method for the errors of ``A`` and ``B`` with a block-diagonal covariance
     of the item parameters. The package covers yes/no items only.
 
-    Not read (paywall or no open copy): Marco (1977), Loyd and Hoover (1980), Haebara
-    (1980), Stocking and Lord (1983), Baker (1992), Cohen and Kim (1998), Ogasawara (2000,
-    2001), Kolen and Brennan (2014). The methods page lists them.
+    Marco (1977), Loyd and Hoover (1980), Haebara (1980), Stocking and Lord (1983), Baker
+    (1992), Ogasawara (2000, 2001) and Battauz (2013) were read. They cover yes/no items,
+    except Baker (Stocking-Lord for graded items). The pooled thresholds of graded items, the
+    category probabilities of graded items in the Haebara criterion and ``symmetric=True`` for
+    Stocking-Lord are not in them: the first two follow plink, and only Haebara (1980) has the
+    two-direction criterion. Not read: Cohen and Kim (1998), Kolen and Brennan (2014). The
+    methods page lists all of them.
 """
 
 from __future__ import annotations

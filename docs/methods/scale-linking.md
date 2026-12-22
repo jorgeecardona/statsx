@@ -145,7 +145,9 @@ mean 0 and standard deviation 1. So when each form is fitted on its own group:
 
 \(a_{xj}, b_{xjk}\) are the parameters of anchor \(j\) in the base form and \(a_{yj}, b_{yjk}\) in
 the other form. Means and standard deviations of \(b\) are over all thresholds of all anchors,
-pooled: an anchor with 5 categories counts 4 times. The R package plink does the same.
+pooled: an anchor with 5 categories counts 4 times. The R package plink does the same. Marco (1977)
+and Loyd and Hoover (1980) give the formulas for yes/no items. The pooling of the thresholds of a
+graded item follows plink and is in none of the papers read.
 
 | `method` | \(A\) | \(B\) |
 |---|---|---|
@@ -171,10 +173,25 @@ Q(A, B) = \sum_q w_q \left\lVert f_x(t_q) - f_y\!\left(\tfrac{t_q - B}{A}\right)
 - `symmetric=False` uses the first sum only.
 - The grid \(t_q\) is `n_quadrature` (61) equally spaced levels from -6 to 6. The weights \(w_q\)
   are proportional to the standard normal density: the distribution of each group on its own
-  scale. plink uses 40 points from -4 to 4 with equal weights by default.
+  scale. plink uses 40 points from -4 to 4 with equal weights by default. The papers differ.
+  Haebara (1980) weights by the observed distribution of the ability estimates of each group (31
+  intervals of 0.2). Stocking and Lord (1983) use about 200 examinees with equal weights. Baker
+  (1992) uses 21 points from -4 to 4 with equal weights. The normal density is as in Ogasawara
+  (2001, eqs. 6-8).
 
 With `symmetric=True` the link from base to other is the inverse of the link from other to base.
 With `symmetric=False` it is not.
+
+What the papers say about the criterion:
+
+- The two-sum form is the criterion of Haebara (1980, eq. 8).
+- Stocking and Lord (1983, eqs. 4-6) and Baker (1992, eq. 7) use the first sum only. Ogasawara
+  (2001, p. 64) notes that a one-direction criterion does not give the inverse link when the
+  direction is reversed. So `symmetric=True` for Stocking-Lord follows plink, not these papers.
+- Baker scores the categories \(1, \dots, K\). With \(0, \dots, K - 1\) both curves shift by the
+  same constant, so \(Q\) is the same.
+- The papers of Haebara, Stocking and Lord, and Marco cover yes/no items. Sums over all the
+  categories of a graded item are an extension; Baker covers it for Stocking-Lord.
 
 The search starts at the mean-sigma values. It takes Gauss-Newton steps with halving, then Newton
 steps until the step is below \(10^{-10}\). It ends only where the second derivatives of \(Q\) are
@@ -186,7 +203,9 @@ Which method:
 - Haebara and Stocking-Lord use the whole curves. In the simulation below their \(A\) varies less
   than that of the moment methods.
 - Mean-sigma uses only the thresholds. One threshold far out with a large error moves it.
-- Mean-mean needs positive discriminations.
+- Mean-mean needs positive discriminations. Loyd and Hoover (1980, pp. 180-182) have one
+  discrimination per form. The mean of \(a\) over items is in Ogasawara (2000, eq. 7) and
+  (2001, eq. 25).
 
 ## The error of the link
 
@@ -205,6 +224,12 @@ functions of the anchor parameters. By the delta method:
   \(J = -H^{-1} G\). \(H\) is the second derivatives of \(Q\) by \((A, B)\). \(G\) is the
   derivatives of \(\partial Q / \partial (A, B)\) by the item parameters. \(\partial Q / \partial
   (A, B)\) is in closed form. \(H\) and \(G\) are central differences of it.
+
+Ogasawara (2001, eqs. 31 and 34; 2000, eqs. 9 and 10) gives this delta method, with the covariance
+of the two groups block-diagonal, and the step \(J = -H^{-1} G\), with analytic derivatives. His
+items are yes/no items and his criterion has one direction. The extension to graded items and to
+the symmetric criterion is not in these papers. Battauz (2013, p. 466) restates the formula; her
+own results are for chains of forms.
 
 `error="bootstrap"` does not use \(J\):
 
@@ -272,7 +297,8 @@ from `score_graded_response` with the known item parameters of each form.
 A = \frac{\sigma_x}{\sigma_y}, \qquad B = \bar\theta_x - A\,\bar\theta_y ,
 \]
 
-with \(\sigma\) the standard deviation of the true levels. An estimated level is the true level
+with \(\sigma\) the standard deviation of the true levels. Marco (1977, p. 141) gives this line
+for the same examinees. An estimated level is the true level
 plus an error, so the variance of the estimated levels is too large by the error variance. With
 `correct=True` (the default):
 
@@ -525,10 +551,10 @@ Not checked:
 
 - No number of plink, equateIRT or another program was reproduced: R was not run. The formulas
   were compared with the plink source.
-- The papers of the methods were not read (paywall or no open copy): see the references. The
-  formulas here are those of the plink source and of the equateIRT vignette.
-- The standard errors against Ogasawara (2000, 2001): not read. They are checked against
-  differences and against the bootstrap.
+- Cohen and Kim (1998) and Kolen and Brennan (2014) were not read. The other papers of the
+  methods were read in December 2026; the references say what each gave.
+- The standard errors were not compared with the numbers of Ogasawara (2000, 2001). They are
+  checked against differences and against the bootstrap.
 - The correction of the common-person link was derived here. No source for it was checked.
 - The coverage with anchors that drift, with levels that are not normal, with missing answers and
   with other numbers of items and categories.
@@ -548,26 +574,37 @@ Read:
   the item parameters. The package covers yes/no items only, so it is no reference for graded
   items.
 
-Not read (paywall or no open copy). The records were not confirmed either:
+Read, and the record checked against the first page:
 
 - Marco, G. L. (1977). Item characteristic curve solutions to three intractable testing problems.
-  *Journal of Educational Measurement* 14(2):139-160. Mean-sigma.
+  *Journal of Educational Measurement* 14(2):139-160.
+  <https://doi.org/10.1111/j.1745-3984.1977.tb00033.x>. Mean-sigma, p. 141: the line, and A and B
+  from the standard deviations and means. For common items the page gives it in words only.
 - Loyd, B. H., & Hoover, H. D. (1980). Vertical equating using the Rasch model. *Journal of
-  Educational Measurement* 17(3):179-193. Mean-mean.
+  Educational Measurement* 17(3):179-193. <https://doi.org/10.1111/j.1745-3984.1980.tb00825.x>.
+  Mean-mean, pp. 180-182: one discrimination per form.
 - Haebara, T. (1980). Equating logistic ability scales by a weighted least squares method.
-  *Japanese Psychological Research* 22(3):144-149.
+  *Japanese Psychological Research* 22(3):144-149. <https://doi.org/10.4992/psycholres1954.22.144>.
+  The two-direction criterion (eq. 8), the weights, the search from mean-sigma. Yes/no items.
 - Stocking, M. L., & Lord, F. M. (1983). Developing a common metric in item response theory.
-  *Applied Psychological Measurement* 7(2):201-210. <https://doi.org/10.1177/014662168300700208>
+  *Applied Psychological Measurement* 7(2):201-210. <https://doi.org/10.1177/014662168300700208>.
+  The test characteristic curve criterion, one direction (eqs. 4-6). Yes/no items.
 - Baker, F. B. (1992). Equating tests under the graded response model. *Applied Psychological
-  Measurement* 16(1):87-96. Stocking-Lord for graded items.
-- Cohen, A. S., & Kim, S.-H. (1998). An investigation of linking methods under the graded response
-  model. *Applied Psychological Measurement* 22(2):116-130.
+  Measurement* 16(1):87-96. <https://doi.org/10.1177/014662169201600111>. Stocking-Lord for
+  graded items (eq. 7), one direction.
 - Ogasawara, H. (2000). Asymptotic standard errors of IRT equating coefficients using moments.
-  *Economic Review, Otaru University of Commerce* 51(1):1-23.
+  *Economic Review, Otaru University of Commerce* 51(1):1-23. Moment methods, 2PL, yes/no items.
 - Ogasawara, H. (2001). Standard errors of item response theory equating/linking by response
   function methods. *Applied Psychological Measurement* 25(1):53-67.
-  <https://doi.org/10.1177/01466216010251004>
+  <https://doi.org/10.1177/01466216010251004>. Delta method and implicit function step, yes/no
+  items, one direction.
 - Battauz, M. (2013). IRT test equating in complex linkage plans. *Psychometrika* 78(3):464-480.
-  <https://doi.org/10.1007/s11336-012-9316-y>. The equateIRT vignette cites it for the errors.
+  <https://doi.org/10.1007/s11336-012-9316-y>. Restates Ogasawara's delta formula (p. 466).
+
+Not read:
+
+- Cohen, A. S., & Kim, S.-H. (1998). An investigation of linking methods under the graded response
+  model. *Applied Psychological Measurement* 22(2):116-130.
+  <https://doi.org/10.1177/01466216980222002>. The file is a scan with no text layer.
 - Kolen, M. J., & Brennan, R. L. (2014). *Test Equating, Scaling, and Linking* (3rd ed.). Springer.
-  Chapter 6 is on IRT scale linking.
+  The chapter number of IRT scale linking is not confirmed for this edition.
