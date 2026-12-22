@@ -44,6 +44,8 @@ check. See [Every result shows its assumption](recipes/read-the-assumption.md).
 | Units in two or more arms | To know whether the split matches the shares you set, also while it runs | `statsx.experiment` | [Read an experiment](methods/experiment.md) |
 | An outcome and a measure of each unit from before the experiment | A tighter effect, and how much variance it removed | `statsx.experiment` | [Read an experiment](methods/experiment.md) |
 | A ratio metric, or many rows per unit | An effect with an interval that counts the unit | `statsx.experiment` | [Read an experiment](methods/experiment.md) |
+| An effect from data that were not randomised, and its interval | How strong a hidden confounder must be to remove it | `statsx.causal` | [Hidden confounders and the effect on compliers](methods/causal.md) |
+| A random assignment that not every unit followed | The effect on the units that complied, with a set of effects that holds its level | `statsx.causal` | [Hidden confounders and the effect on compliers](methods/causal.md) |
 
 ## Plan a run
 

@@ -2443,3 +2443,25 @@ decisions:
   consequences: 'A mixture of strength 1000 finds a split off by 1% to 2% of units in a few tens of
     thousands, and a larger prior_strength finds smaller departures later. The always-valid p-value is larger
     than the chi-square p-value of the same counts.'
+
+- id: D-93
+  text: 'CS-1 and CS-2: new module statsx.causal. e_value gives the E-value RR + sqrt(RR (RR - 1)) of the
+    estimate and of the interval limit nearer 1 (VanderWeele and Ding 2017), with the conversions of an odds
+    ratio, a hazard ratio and a standardised mean difference to a risk ratio (a common outcome is stated by
+    the caller); it is closed form and stays in Python. complier_effect gives the Wald ratio (Imbens and
+    Angrist 1994) and the set of effects that an Anderson and Rubin test does not reject, by Fieller
+    inversion: an interval, two rays or every value, and it holds its level at any first stage (tested by
+    simulation at a first-stage share of 0.04). The point estimate is None when the first-stage F is below
+    min_first_stage_f (10 by default, Stock and Yogo 2005). A negative first stage with F at or above that
+    value raises CausalCheckError. The need CS-2 says the interval stays valid when assignment barely moves
+    uptake; the t interval of the ratio would need F above 104 (Lee et al. 2022), so statsx does not give
+    it. One pass of sums, no loop: no Rust.'
+  needs:
+  - CS-1
+  - CS-2
+  alternatives:
+  - 'A delta-method interval of the Wald ratio: not given; it is wrong at a first stage F below about 100.'
+  - 'The E-value of a risk difference or of a continuous outcome with its own scale: not given; the caller
+    converts to a risk ratio or a standardised mean difference.'
+  consequences: 'A caller with a weak first stage gets no point estimate and a set that can be two rays or
+    every value. That is the honest answer: the data do not pin the effect.'

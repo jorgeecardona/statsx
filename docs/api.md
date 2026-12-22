@@ -212,6 +212,10 @@ Every public function and class, with its docstring.
     options:
       heading_level: 3
 
+## statsx.causal
+
+::: statsx.causal
+
 ## statsx.detection
 
 ::: statsx.detection

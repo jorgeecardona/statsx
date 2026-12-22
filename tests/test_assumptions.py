@@ -14,6 +14,7 @@ import pytest
 from statsx import (
     alwaysvalid,
     calibration,
+    causal,
     clustering,
     conjugate,
     decision,
@@ -71,6 +72,8 @@ RESULTS = (
     "decision.ValueOfInformation",
     "identify.Identification",
     "filtering.AnomalyScores",
+    "causal.EValue",
+    "causal.ComplierEffect",
     "experiment.AdjustedEffect",
     "experiment.RatioEffect",
     "experiment.SplitCheck",
@@ -149,6 +152,10 @@ def test_the_results_of_the_functions_carry_their_assumption() -> None:
             rng.normal(5.0, 1.0, 80), np.ones(80), np.r_[np.ones(40), np.zeros(40)]
         ),
         experiment.split_check([50, 52], [0.5, 0.5], level=0.01),
+        causal.e_value(2.0, 1.4, 2.9),
+        causal.complier_effect(
+            rng.normal(size=60), np.r_[np.ones(30), np.zeros(30)], rng.integers(0, 2, 60) * 1.0
+        ),
         diagnostics.check_convergence({"mu": rng.normal(size=(4, 500))}),
     ]
     missing = [type(r).__name__ for r in results if not str(getattr(r, "assumption", "")).strip()]
