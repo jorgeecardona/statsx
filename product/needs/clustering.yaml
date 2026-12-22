@@ -84,9 +84,9 @@ needs:
     text: >
       When the caller has rows whose direction carries the meaning, such as text embeddings, they
       can map them with UMAP by the cosine distance, so that the length of a row changes nothing.
-      It is the first step of replacing fastumap with statsx: no SciPy, each step from a paper.
+      It needs no SciPy, and each step comes from a paper.
     sources:
-      - {kind: primary, date: 2026-11-22, who: maintainer, quote: "so, can we start replacing fastumap with statsx?"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_umap.py::test_the_cosine_neighbours_and_distances_equal_the_exact_ones"
       - "test:tests/test_umap.py::test_the_cosine_map_ignores_the_length_of_a_row"
@@ -99,8 +99,7 @@ needs:
   - id: CL-6
     text: >
       When the caller has a finished UMAP map and new rows arrive, they can place the new rows in the
-      map without changing it, and see how far each is from the training data. It is the second
-      step of replacing fastumap with statsx.
+      map without changing it, and see how far each is from the training data.
     sources:
       - {kind: primary, date: 2026-11-24, who: maintainer, quote: "finish the features first, then archive"}
     proofs:
@@ -115,8 +114,7 @@ needs:
   - id: CL-7
     text: >
       When the caller has fitted a UMAP map, they can save it to a file and load it later, in
-      another process, and place new rows with it exactly as before, with no pickled objects. It is
-      the third step of replacing fastumap with statsx.
+      another process, and place new rows with it exactly as before, with no pickled objects.
     sources:
       - {kind: primary, date: 2026-11-24, who: maintainer, quote: "finish the features first, then archive"}
     proofs:

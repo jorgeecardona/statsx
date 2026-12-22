@@ -1,16 +1,13 @@
-who: caller who replaces fastumap with statsx
+who: caller who maps and clusters embeddings with statsx
 
 needs:
 
   - id: MG-1
     text: >
-      When the caller chose k in fastumap by the elbow, they can do it in statsx, see the inertia of every
+      When the caller chooses k by the elbow, they can do it in statsx, see the inertia of every
       candidate and the rule that picked k, and get the same k for another seed on data with a clear answer.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-27, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/25"}
-      - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/30"}
-      - {kind: secondary, date: 2026-08-27, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/24"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_clustering.py::test_find_knees_reproduces_figure_2_of_the_kneedle_paper"
       - "test:tests/test_clustering.py::test_find_knees_equals_the_algorithm_on_random_curves"
@@ -26,9 +23,7 @@ needs:
       When the caller clusters text embeddings by the cosine distance, they can use it in k-means, DBSCAN,
       HDBSCAN and the choice of k.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-27, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/24"}
-      - {kind: secondary, date: 2026-08-27, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/26"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_clustering.py::test_cosine_kmeans_reaches_the_best_partition_on_a_small_set"
       - "test:tests/test_clustering.py::test_a_cosine_fit_has_unit_centres_and_labels_by_the_largest_cosine"
@@ -49,10 +44,7 @@ needs:
       When the caller assigns new points to existing centres, theirs or those of a fit, they get the distance
       to the centre and can mark far points as noise, in the distance the fit used.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-25, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/20"}
-      - {kind: secondary, date: 2026-08-27, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/26"}
-      - {kind: secondary, date: 2026-08-27, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/27"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_clustering.py::test_assign_clusters_equals_the_nearest_centre_by_definition"
       - "test:tests/test_clustering.py::test_a_row_at_the_limit_keeps_its_label_and_a_tie_goes_to_the_first_centre"
@@ -66,26 +58,18 @@ needs:
       When the caller fits clusters, they get the size and the spread of each cluster in the distance of the
       fit.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-27, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/28"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_clustering.py::test_the_dispersion_is_the_mean_distance_of_each_cluster_to_its_centre"
       - "test:tests/test_clustering.py::test_a_wide_cluster_has_a_larger_dispersion_than_a_tight_one_of_the_same_size"
     must: false
 
   - id: MG-5
-    text: When the caller replaces fastumap calls on 1024-column float32 embeddings, they
-      can run kmeans, pca and elbow_k on the array without a float64 copy, and they can
-      read in the migration page the time and memory of each call against fastumap and
-      which calls are not for 1,000,000 rows, so they know what the switch costs.
+    text: When the caller works on 1024-column float32 embeddings, they can run kmeans, pca and
+      elbow_k on the array without a float64 copy, and they can read the time and memory of each
+      call and which calls are not for 1,000,000 rows, so they know what a call costs.
     sources:
       - {kind: primary, date: 2026-12-16, who: maintainer, quote: "well, if we can make it better lets add it to the release ;)"}
-      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "fastumap is deprecated, drop MG-5, the speed comparison matters if we still need to be faster than fastumaps, I hope we are actuallly"}
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-23, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/2"}
-      - {kind: secondary, date: 2026-08-24, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/6"}
-      - {kind: secondary, date: 2026-08-25, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/18"}
-      - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/29"}
     proofs:
     - test:tests/test_float32.py::test_float32_input_is_not_copied
     - test:tests/test_float32.py::test_float32_input_gives_the_bytes_of_its_float64_copy
@@ -97,9 +81,7 @@ needs:
       not start more workers than the container may use, concurrent calls are tested, and a second process
       gives the same result.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-23, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/3"}
-      - {kind: secondary, date: 2026-08-24, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/10"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_threads.py::test_the_cpu_limit_is_read_from_the_control_group"
       - "test:tests/test_threads.py::test_a_system_without_control_groups_has_no_limit"
@@ -114,10 +96,7 @@ needs:
       When the caller refreshes a map, they can start the layout from earlier positions, without the input
       array being changed, so that the two maps can be compared.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-24, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/12"}
-      - {kind: secondary, date: 2026-08-24, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/15"}
-      - {kind: secondary, date: 2026-08-25, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/16"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_umap.py::test_zero_epochs_return_the_given_start_in_a_new_array"
       - "test:tests/test_umap.py::test_the_layout_never_writes_the_callers_start"
@@ -136,8 +115,7 @@ needs:
     text: >
       When the caller has labels for some points, they can let the labels guide the map.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-24, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/13"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_labels.py::test_labels_that_say_nothing_give_the_bytes_of_the_map_without_them"
       - "test:tests/test_labels.py::test_the_graph_follows_the_formula_and_every_row_keeps_a_weight_of_one"
@@ -163,8 +141,7 @@ needs:
       When the caller maps more points than exact neighbours can handle in their time, they can use
       approximate neighbours.
     sources:
-      - {kind: primary, date: 2026-11-26, who: maintainer, quote: "check their gitlab issues and take them as ours? so we have a plan to migrate"}
-      - {kind: secondary, date: 2026-08-25, locator: "https://gitlab.com/cardona-oss/fastumap/-/work_items/17"}
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs:
       - "test:tests/test_neighbors.py::test_the_nearest_neighbours_are_the_ones_of_the_full_distance_matrix"
       - "test:tests/test_neighbors.py::test_the_table_of_the_exact_search_gives_the_same_fit"
@@ -197,4 +174,166 @@ needs:
       - "test:tests/test_pca.py::test_principal_components_first_let_the_elbow_find_the_groups_of_wide_data"
       - "test:tests/test_pca.py::test_principal_components_lose_groups_that_differ_in_a_small_direction"
       - "test:tests/test_pca.py::test_pca_checks_its_input"
+    must: false
+
+  - id: MG-11
+    text: >
+      When the caller maps data whose dense regions matter, they can ask for a map that keeps local density,
+      so a dense group looks dense and a sparse group looks sparse, and they can see how much density the map
+      kept.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-12
+    text: >
+      When the caller maps data, they can set how wide the map spreads its points, not only the minimum
+      distance between them, so the same map suits a plot, a clustering or a downstream model.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-13
+    text: >
+      When the caller wants a fast, repeatable first look at the structure of data, they can get the spectral
+      start of a map alone, with no layout steps after it, and the same rows give the same positions on every
+      run.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-14
+    text: >
+      When the caller judges a map, they can measure how well it keeps all pairwise distances (the Spearman
+      correlation of the distances before and after), on a sample of rows when there are many, next to the
+      neighbour measure.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-15
+    text: >
+      When the caller reads a map quality number, they can compare it with a random layout of the same shape,
+      so they know what a score of no structure is.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-16
+    text: >
+      When the caller changes the library, the layout code or the settings, they can run one command that
+      grades several layouts on several seeds, and prints the neighbour measure and the distance correlation
+      as mean and standard deviation.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-17
+    text: >
+      When the caller maps or clusters more rows than exact neighbours can handle in their time, they can ask
+      for approximate neighbours in the call itself, with the recall measured and reported, and the call says
+      which search it used.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-18
+    text: >
+      When the caller maps wide data, they can cut it to its principal components inside the same call (a
+      number of components as an argument), and a new row goes through the same cut.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-19
+    text: >
+      When the caller runs the library in a service, they can check what it needs and what it did: whether the
+      compiled code is in use, whether approximate neighbours are available, and how many threads the call
+      used.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-20
+    text: >
+      When the caller starts a program that imports the library, the import is fast and loads no large
+      dependency beyond NumPy, and a test fails when it is not.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-21
+    text: >
+      When the caller calls the library from several threads or tasks at once, each call gives the same result
+      as alone, and a test shows it.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-22
+    text: >
+      When the caller maps or clusters data with the same seed on any machine and thread count, the bytes are
+      the same, and a test shows it for the map, k-means and the density clusterings.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-23
+    text: >
+      When the caller gives sparse input, they get either a result or a refusal that says sparse input is not
+      supported and why.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-24
+    text: >
+      When the caller runs the library on a small container, each call has a stated time and memory bound at
+      1,000 and 5,000 rows, and a test fails when a call goes over it.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-25
+    text: >
+      When the caller runs a map or a clustering on Linux (glibc and musl), macOS or Windows, they get a wheel
+      with the compiled code, and the same results.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-26
+    text: >
+      When the caller trusts a property of the maps (distances are kept in order of rank, labels do not change
+      under a shuffle of rows, a repeated row has the same place), a generated-input test checks it.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
+    proofs: []
+    must: false
+
+  - id: MG-27
+    text: >
+      When the caller runs on one virtual CPU, or a fraction of one, as on many cloud services, the
+      calls that map and cluster 1024-column embeddings (UMAP, k-means, mini-batch k-means, the elbow,
+      HDBSCAN) finish in a time that is measured, published and not above that of the best other
+      library on the same machine, and a script repeats the measurement on one pinned CPU and on a
+      quota of a fraction of a CPU.
+    sources:
+      - {kind: primary, date: 2026-12-20, who: maintainer, quote: "the only real thing there is that the tool has to be fast, in the situations of one single virtual CPU, like in Amazon or Google, where you usually have a fraction of a CPU"}
+    proofs: []
     must: false
