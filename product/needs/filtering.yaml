@@ -7,6 +7,15 @@ needs:
   - kind: assumption
     who: claude-sonnet-5-5 (pm)
     date: '2026-12-20'
+  proofs:
+  - test:tests/test_statespace.py::test_the_filter_equals_the_dense_posterior_of_the_last_state_with_gaps_and_steps
+  - test:tests/test_statespace.py::test_the_filter_gives_the_errors_of_anomaly_scores
+  - test:tests/test_statespace.py::test_updating_one_observation_at_a_time_equals_the_batch
+  - test:tests/test_statespace.py::test_the_joseph_covariance_stays_symmetric_and_non_negative_where_the_plain_form_does_not
+  - test:tests/test_statespace.py::test_a_million_updates_with_almost_no_noise_keep_the_covariance_valid
+  - test:tests/test_statespace.py::test_the_one_step_forecast_of_the_filter_holds_its_level
+  - test:tests/test_statespace.py::test_a_model_or_a_state_that_is_not_valid_is_refused
+  - test:tests/test_statespace.py::test_bad_series_and_settings_are_refused
 - id: FL-2
   text: When the caller gets a new observation, they can see how surprising it is
     as a standardised one-step error, flagged against a false-alarm rate they state,
@@ -89,6 +98,11 @@ needs:
   - kind: assumption
     who: claude-fable-5-2 (research agent, via pm)
     date: '2026-12-21'
+  proofs:
+  - test:tests/test_statespace.py::test_the_smoother_equals_the_dense_posterior_with_gaps_and_a_noise_at_each_step
+  - test:tests/test_statespace.py::test_the_auxiliary_residuals_equal_the_dense_residuals
+  - test:tests/test_statespace.py::test_one_bad_value_shows_in_the_observation_residual_and_a_shift_in_the_state_residual
+  - test:tests/test_statespace.py::test_variances_that_do_not_fit_are_refused_by_the_forecast_and_the_smoother
 - id: FL-9
   text: When the caller has a filter, they can forecast several steps ahead with an
     interval, and are told the interval takes the variances as known and is refused
@@ -97,6 +111,11 @@ needs:
   - kind: assumption
     who: claude-fable-5-2 (research agent, via pm)
     date: '2026-12-21'
+  proofs:
+  - test:tests/test_statespace.py::test_the_forecast_variance_adds_the_state_noise_of_each_step
+  - test:tests/test_statespace.py::test_the_interval_of_a_forecast_holds_its_level
+  - test:tests/test_statespace.py::test_variances_that_do_not_fit_are_refused_by_the_forecast_and_the_smoother
+  - test:tests/test_statespace.py::test_the_logged_check_equals_the_check_of_the_errors_taken_in_pieces
 - id: FL-10
   text: When a value is flagged as an anomaly, the caller can keep it out of the state,
     so one bad value does not move the level and hide the next ones, and are refused

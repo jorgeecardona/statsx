@@ -80,6 +80,7 @@ check. See [Every result shows its assumption](recipes/read-the-assumption.md).
 | Sufficient statistics of a sample | A fitted normal, lognormal or shifted exponential | `statsx.distributions` | [Distributions and goodness of fit](methods/distributions.md) |
 | A fitted distribution and a sample | Goodness of fit at an effective sample size | `statsx.goodness` | [Distributions and goodness of fit](methods/distributions.md) |
 | A series of values, one at a time | How surprising each new value is, flagged at a stated false-alarm rate | `statsx.filtering` | [Flag an unusual observation](methods/filtering.md) |
+| A series that is the noisy reading of a state that moves | The state after each observation, the state at each past date from all the data, a forecast several steps ahead, and whether a surprise was one bad value or a lasting shift | `statsx.statespace` | [Filter, smooth and forecast](methods/statespace.md) |
 
 | An array of values or probabilities | The cdf, survival function or quantile of a beta, t or chi-square | `statsx.special` | [Beta, t and chi-square functions](methods/special.md) |
 | Two samples | Whether they drifted: KS, MMD, classifier test, PSI | `statsx.drift` | [Drift between two samples](methods/drift.md) |

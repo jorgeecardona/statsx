@@ -2465,3 +2465,29 @@ decisions:
     converts to a risk ratio or a standardised mean difference.'
   consequences: 'A caller with a weak first stage gets no point estimate and a set that can be two rays or
     every value. That is the honest answer: the data do not pin the effect.'
+
+- id: D-94
+  text: 'FL-1, FL-8 and FL-9: new module statsx.statespace, with the filter and the smoother in Rust
+    (rust/src/statespace.rs, kalman_run and kalman_smooth). The model is time-invariant with one observation
+    per step (T, Z, Q and a scalar H, with an optional H at each step in a call). The covariance update is
+    the Joseph form, symmetrised at each step: at a diffuse scale of 1e16 the plain form (I - KZ) P gives a
+    covariance that is asymmetric by more than 1e-3 within 50 steps, where the Joseph form stays symmetric to
+    1e-9; one million updates with a noise of 1e-3 keep it positive semi-definite. The diffuse start is
+    approximate (a covariance of 1e8 times the identity, the first m errors not logged); the exact diffuse
+    start stays in anomaly_scores. The errors of every filter pass are logged in constant memory (count, sum
+    of squares, the last 10 errors, the lag products for 10 lags), so forecast and smooth can refuse when the
+    errors are not white noise of variance 1, with the same checks as anomaly_scores (the autocorrelations
+    about 0, their mean when the model is right). The smoother is the backward recursion of Durbin and
+    Koopman (2012, section 4.4) with the auxiliary residuals of Harvey and Koopman (1992); it is compared with
+    the dense Gaussian posterior of the same model, with gaps and a noise at each step, to 1e-8. forecast is
+    NumPy: its loop is over the steps ahead (tens), each a small matrix product.'
+  needs:
+  - FL-1
+  - FL-8
+  - FL-9
+  alternatives:
+  - 'An exact diffuse start for any model: not done; it needs the exact initialisation recursion of Koopman
+    (1997) and a rank test. anomaly_scores keeps it for the two models it has.'
+  - 'A multivariate observation: not done; one observation per step.'
+  consequences: 'A caller who wants an exact diffuse start of a model other than the local level and the
+    local linear trend gets an approximation, about 1e-8 of the data scale at the default.'

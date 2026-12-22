@@ -28,6 +28,7 @@ from statsx import (
     groupsequential,
     multiple,
     posterior,
+    statespace,
     trend,
 )
 
@@ -72,6 +73,11 @@ RESULTS = (
     "decision.ValueOfInformation",
     "identify.Identification",
     "filtering.AnomalyScores",
+    "statespace.StateSpace",
+    "statespace.Update",
+    "statespace.FilterRun",
+    "statespace.ForecastPath",
+    "statespace.SmoothedSeries",
     "causal.EValue",
     "causal.ComplierEffect",
     "experiment.AdjustedEffect",
@@ -107,6 +113,20 @@ def _detection_fit(rng: np.random.Generator) -> object:
         return detection.fit_trend_with_detection(
             counts, changepoints=[30], detection=conjugate.Beta(8.0, 32.0), harmonics=0
         )
+
+
+def _state_space_results(rng: np.random.Generator) -> list[object]:
+    model = statespace.StateSpace.local_level(observation_variance=1.0, level_variance=0.1)
+    y = np.cumsum(rng.normal(0.0, 0.3, 80)) + rng.normal(size=80)
+    state = statespace.diffuse_start(model)
+    run = statespace.filter_series(model, state, y)
+    return [
+        model,
+        statespace.update(model, state, 1.0),
+        run,
+        statespace.forecast(model, run.state, 3, require=False),
+        statespace.smooth(model, state, y, require=False),
+    ]
 
 
 def test_the_results_of_the_functions_carry_their_assumption() -> None:
@@ -153,6 +173,7 @@ def test_the_results_of_the_functions_carry_their_assumption() -> None:
         ),
         experiment.split_check([50, 52], [0.5, 0.5], level=0.01),
         causal.e_value(2.0, 1.4, 2.9),
+        *_state_space_results(rng),
         causal.complier_effect(
             rng.normal(size=60), np.r_[np.ones(30), np.zeros(30)], rng.integers(0, 2, 60) * 1.0
         ),

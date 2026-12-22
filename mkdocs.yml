@@ -87,6 +87,7 @@ nav:
       - Distributions and goodness of fit: methods/distributions.md
       - Beta, t and chi-square functions: methods/special.md
       - Flag an unusual observation at a stated false-alarm rate: methods/filtering.md
+      - Filter, smooth and forecast with a state-space model: methods/statespace.md
       - "Read an experiment: variance reduction, ratio metrics and the split of units": methods/experiment.md
       - "Hidden confounders and the effect on compliers": methods/causal.md
       - Trend of the true count when records can be missed: methods/detection.md

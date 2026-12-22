@@ -38,6 +38,38 @@ def filter_errors(
     level: float,
     slope: float | None = None,
 ) -> npt.NDArray[np.float64]: ...
+def kalman_run(
+    y: npt.NDArray[np.float64],
+    noise: npt.NDArray[np.float64],
+    noise_next: float,
+    transition: npt.NDArray[np.float64],
+    observation: npt.NDArray[np.float64],
+    state_noise: npt.NDArray[np.float64],
+    mean: npt.NDArray[np.float64],
+    cov: npt.NDArray[np.float64],
+) -> tuple[
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+]: ...
+def kalman_smooth(
+    y: npt.NDArray[np.float64],
+    noise: npt.NDArray[np.float64],
+    transition: npt.NDArray[np.float64],
+    observation: npt.NDArray[np.float64],
+    state_noise: npt.NDArray[np.float64],
+    mean: npt.NDArray[np.float64],
+    cov: npt.NDArray[np.float64],
+) -> tuple[
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+]: ...
 def split_log_ratio(
     counts: npt.NDArray[np.float64], shares: npt.NDArray[np.float64], strength: float
 ) -> npt.NDArray[np.float64]: ...

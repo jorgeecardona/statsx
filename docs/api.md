@@ -227,6 +227,10 @@ Every public function and class, with its docstring.
 ## statsx.filtering
 
 ::: statsx.filtering
+
+## statsx.statespace
+
+::: statsx.statespace
     options:
       heading_level: 3
 
