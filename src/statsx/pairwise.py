@@ -641,7 +641,7 @@ def fit_by_judge(  # noqa: PLR0913 (the data and the settings, keyword-only)
     Each judge gets its own strengths, position bias and (with Davidson ties) tie parameter. The
     test is a Wald test of "every judge has the same strengths". Its covariance matrix comes from
     resampling the items, once for all judges, so rows of one item that depend on each other do
-    not make the test too eager. The statistic is compared with a chi-square distribution.
+    not make the p-value too small. The statistic is compared with a chi-square distribution.
 
     Args:
         data: The comparisons, with a judge column of at least two judges.

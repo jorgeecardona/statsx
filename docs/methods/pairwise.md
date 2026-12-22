@@ -56,14 +56,18 @@ For two systems the fit has a closed form. With shares \(f_w, f_l, f_t\) of wins
 
 ## Intervals: resample the items
 
-Rows of one item are not independent: the same prompt judged for several pairs, or by one judge in one
-mood. Treating the rows as independent gives intervals that are too narrow. The package resamples
-the **items** with replacement, and refits each time (as a weight per row, the number of times its
+Rows of one item are not independent: the same prompt judged for several pairs, or by one judge in
+one session. Treating the rows as independent gives intervals that are too narrow. The package resamples
+the items with replacement, and refits each time (as a weight per row, the number of times its
 item was drawn). The percentile interval of the resampled strengths is the interval
 (Efron 1979; for whole clusters, Field and Welsh 2007).
 
 `p_better(a, b)` is the share of resamples in which \(\theta_a > \theta_b\). It is a bootstrap frequency,
 not a posterior probability.
+
+Defaults of `fit_bradley_terry`: `ties="davidson"`, `prior_sd=3`, `bias_sd=1`, `n_bootstrap=1000`,
+`seed=0`. Defaults of `fit_by_judge`: the same, with `n_bootstrap=500`. Every interval method takes
+`level=0.95`.
 
 ### How few items
 
@@ -209,8 +213,15 @@ strict ranks: ('s0', 's1', 's2')
 
 The test is a Wald test of "every judge has the same strengths". The differences between the judges
 have a covariance matrix that comes from resampling the items once for all judges, so rows of one item
-that depend on each other do not make the test too eager. The statistic is compared with a chi-square
-distribution with \((J - 1)(k - 1)\) degrees of freedom for \(J\) judges and \(k\) systems. The result has
+that depend on each other do not make the p-value too small.
+
+The statistic is \(W = \delta^\top V^{+} \delta\). Here \(\delta\) stacks the strengths of each judge
+minus those of the last judge, each centred within the judge, and \(V\) is the covariance of the same
+differences over the `n_bootstrap` resamples. \(V^{+}\) inverts \(V\) on the eigenvalues above
+\(10^{-9}\) of the largest; the function raises an error if fewer than \((J - 1)(k - 1)\) remain.
+\(W\) is compared with a chi-square distribution with \((J - 1)(k - 1)\) degrees of freedom for \(J\)
+judges and \(k\) systems. This reference is approximate: the strengths are penalised by a prior, and
+\(V\) is estimated from a finite number of resamples. Wald (1943) does not cover a bootstrap covariance. The result has
 the strengths of each judge, the ranking of each judge, and
 `difference_interval(judge_a, judge_b, system)`, the interval of the difference of the strengths of one
 system between two judges (strengths are centred within each judge).
@@ -308,7 +319,7 @@ probability.
 - When rows of an item depend on each other, the item-level interval is on average wider than the
   row-level one (1.12 times in the test); with one row per item they are identical.
 - The item-level 90% interval held the population value in about 82% of 80 runs with 20 items. The
-  percentile bootstrap is a little narrow for few items: use more items before you trust a close call.
+  percentile bootstrap is a little narrow for few items: use more items before you decide between two close systems.
 
 - With two judges (one with bias 0.8, one with 0) and 1500 items, the fitted biases were 0.74 and 0.01,
   with 95% intervals (0.62, 0.93) and (-0.16, 0.17).
@@ -341,7 +352,7 @@ Not checked:
 
 - A comparison graph that is not connected. Systems in different groups are not on one scale. The
   prior sets each group to mean 0, so the fit runs. `statsx.evals` refuses the same condition.
-- Whether the judges rank the systems alike. `fit_bradley_terry` takes it for granted. `fit_by_judge`
+- Whether the judges rank the systems alike. `fit_bradley_terry` assumes it. `fit_by_judge`
   tests it, and refuses a judge that does not link all the systems.
 - Judges with other biases (length, style).
 - Intransitive preferences (A beats B, B beats C, C beats A).
