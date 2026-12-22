@@ -55,6 +55,7 @@ MIN_UNITS_RATIO = 30
 MIN_DENOMINATOR_Z = 3.0
 MIN_EXPECTED_COUNT = 5.0
 MIN_ARMS = 2
+WARN_BALANCE = 0.05
 
 
 class ExperimentCheckError(StatsxError, ValueError):
@@ -126,7 +127,10 @@ class AdjustedEffect:
             more than it gained.
         correlations: Correlation of each covariate with the outcome, over all units.
         balance_p: Smallest p-value of a test that a covariate has the same mean in both arms,
-            times the number of covariates (capped at 1).
+            times the number of covariates (capped at 1). One correct random assignment in 20
+            has a value below 0.05.
+        balance_warning: Empty, or a sentence when ``balance_p`` is below 0.05 that says to run
+            ``split_check`` and to check when each covariate was measured.
         n_treatment: Treated units.
         n_control: Control units.
         assumption: What the number rests on.
@@ -145,13 +149,15 @@ class AdjustedEffect:
     variance_removed: float
     correlations: tuple[float, ...]
     balance_p: float
+    balance_warning: str
     n_treatment: int
     n_control: int
     assumption: str = field(
         default=(
             "Units were assigned to the arms at random, every covariate was measured before the "
             "assignment and cannot be changed by the treatment, and the outcome is linear in the "
-            "covariates within each arm."
+            "covariates within each arm. It is refused when a covariate has a different mean in the "
+            "arms at p below balance_level (0.001 by default)."
         ),
         repr=False,
     )
@@ -204,7 +210,8 @@ def adjusted_effect(  # noqa: PLR0913 (settings are keyword-only)
     gives a wrong effect. The function cannot see that, but it can see a covariate whose mean
     differs between the arms, which a random assignment makes unlikely. With ``require=True`` it
     raises ``ExperimentCheckError`` when that difference has a p-value below ``balance_level``
-    (times the number of covariates). With ``require=False`` it returns the result and the p-value.
+    (times the number of covariates), 0.001 by default: a level of 0.05 would refuse 1 correct
+    random assignment in 20. Below 0.05 the result carries a ``balance_warning``. With ``require=False`` it returns the result and the p-value.
 
     Args:
         y: The outcome of each unit, a 1-D array.
@@ -271,6 +278,13 @@ def adjusted_effect(  # noqa: PLR0913 (settings are keyword-only)
         variance_removed=removed,
         correlations=correlations,
         balance_p=balance,
+        balance_warning=(
+            f"a covariate has a different mean in the two arms (p = {balance:.2g}): run split_check "
+            "on the counts of the arms, and check that every covariate was measured before the "
+            "assignment"
+            if balance < WARN_BALANCE
+            else ""
+        ),
         n_treatment=n1,
         n_control=n0,
     )

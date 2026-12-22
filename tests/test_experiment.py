@@ -89,6 +89,27 @@ def test_a_covariate_measured_after_the_treatment_is_refused() -> None:
     assert got.balance_p < 0.001
 
 
+def test_a_moderate_imbalance_gives_a_warning_and_no_refusal() -> None:
+    rng = np.random.default_rng(15)
+    n = 400
+    arm = (rng.uniform(size=n) < 0.5).astype(np.float64)
+    x = rng.normal(size=n) + 0.25 * arm
+    y = 0.3 * arm + 0.5 * x + 0.8 * rng.normal(size=n)
+    got = adjusted_effect(y, arm, x)
+    assert 0.001 < got.balance_p < 0.05
+    assert "split_check" in got.balance_warning
+
+
+def test_a_balanced_experiment_has_no_warning() -> None:
+    rng = np.random.default_rng(17)
+    n = 400
+    arm = (rng.uniform(size=n) < 0.5).astype(np.float64)
+    x = rng.normal(size=n)
+    got = adjusted_effect(0.3 * arm + 0.5 * x + rng.normal(size=n), arm, x)
+    assert got.balance_p > 0.05
+    assert got.balance_warning == ""
+
+
 def test_bad_input_to_the_adjusted_effect_is_refused() -> None:
     rng = np.random.default_rng(7)
     y, arm, x = _experiment(rng, 100, 0.5)
