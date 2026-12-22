@@ -220,8 +220,8 @@ When the two disagree. The delta method treats \(A\) and \(B\) as straight lines
 parameters. This fails when the item parameters are uncertain: few people, anchors with thresholds
 close together (the standard deviation in mean-sigma is then a ratio of two noisy numbers), a
 category with few answers. With `error="bootstrap"` the function computes both and gives a
-`ScaleLinkWarning` when they differ by more than a quarter. In the simulation below they agree
-within 4% from 250 people on.
+`ScaleLinkWarning` when the ratio of the two errors is above 1.25 or below 0.8. In the simulation
+below they agree within 4% from 250 people on.
 
 The intervals are \(A \pm z\,\mathrm{se}\) and \(B \pm z\,\mathrm{se}\), from
 `link.slope_estimate()` and `link.intercept_estimate()`.
@@ -366,8 +366,11 @@ by the delta method.
 
 How to read it:
 
-- Bias: the mean estimate minus the true value. No bias is larger than its simulation error
-  (about 0.007 with 250 people, 0.005 with 500, 0.004 with 1000).
+- Bias: the mean estimate minus the true value. The simulation error of a bias is the SD over the
+  square root of the 300 samples: about 0.007 with 250 people, 0.005 with 500, 0.003 with 1000.
+  Every bias is within 2.1 simulation errors. The bias of \(B\) is positive in all 8 rows with 250
+  or 500 people (1.2 to 2.1 errors), so a small upward bias of \(B\) at these sizes is possible.
+  It is at most 0.016, far below the SD of \(B\).
 - SD: the standard deviation of the estimate over the samples. The mean standard error is within
   7% of it.
 - Coverage: the share of the 95% intervals that hold the true value. Its simulation error is
@@ -462,7 +465,7 @@ Checked:
   derivatives. If not, `ScaleLinkError`.
 - Anchor drift: a difference beyond 3 standard errors gives an `AnchorWarning`.
 - Bootstrap: draws that are not a model are left out and counted. More than 5% left out, or an
-  error that differs from the delta method by more than a quarter, gives a `ScaleLinkWarning`.
+  error whose ratio to the delta method is above 1.25 or below 0.8, gives a `ScaleLinkWarning`.
 - Common people: the same number of people in both inputs, at least 3 with finite levels, a
   positive correlation, an error variance below the variance of the levels. Fewer than 100 people
   give a `ScaleLinkWarning`; 100 is a convention.

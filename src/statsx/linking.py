@@ -69,7 +69,7 @@ the anchor parameters of each form ``n_replicates`` times from a normal distribu
 estimates as mean and ``Cov`` as covariance, computes ``A`` and ``B`` of each draw, and returns
 their covariance. A draw whose thresholds are out of order or whose discrimination changes
 sign is not a model: it is left out and counted in ``n_discarded``. When the two errors of
-``A`` or of ``B`` differ by more than a quarter the function warns: the item parameters are
+``A`` or of ``B`` have a ratio above 1.25 or below 0.8 the function warns: the item parameters are
 then too uncertain for the straight-line approximation of the delta method, so use the
 bootstrap. Items given as ``GradedItems`` have no covariance: the errors are then NaN.
 
@@ -84,7 +84,7 @@ Common people. ``A = sd_x / sd_y`` and ``B = mean_x - A mean_y`` over the people
 the standard deviation of the true levels. The variance of the estimated levels is the
 variance of the true levels plus the error variance, so with ``correct=True`` (the default)
 the mean of the squared standard errors is subtracted from the variance of the levels of each
-form. This needs maximum likelihood levels (``method="ml"``). Without it ``A`` is too large by
+form. This needs maximum likelihood levels (``method="ml"``). Without it ``A`` is multiplied by
 ``sqrt(reliability_y / reliability_x)``. The error is the standard deviation over
 ``n_replicates`` resamples of the people. It takes the item parameters as known.
 
