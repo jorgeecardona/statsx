@@ -1,0 +1,14 @@
+extends: existence
+message: "'%s' is a framing or an opener that oss/AGENTS.md bans."
+level: warning
+ignorecase: true
+tokens:
+  - here's the thing
+  - the key insight
+  - think of it as
+  - let's dive in
+  - in summary
+  - in this guide we will
+  - happy coding
+  - that's the whole idea
+  - not just

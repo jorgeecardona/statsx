@@ -1,0 +1,6 @@
+extends: existence
+message: "Do not use an em dash. Use a period, a colon, a comma or parentheses."
+level: error
+nonword: true
+tokens:
+  - '—'

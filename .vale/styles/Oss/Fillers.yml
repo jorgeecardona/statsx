@@ -1,0 +1,15 @@
+extends: existence
+message: "'%s' is filler. Cut it."
+level: warning
+ignorecase: true
+tokens:
+  - essentially
+  - basically
+  - simply
+  - it's worth noting
+  - it is worth noting
+  - importantly
+  - at its core
+  - in essence
+  - under the hood
+  - out of the box

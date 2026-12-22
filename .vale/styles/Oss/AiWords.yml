@@ -1,0 +1,28 @@
+extends: existence
+message: "'%s' reads as written by a model. Use a literal word. (A statistical sense, such as robust standard errors or the power of a test, is fine.)"
+level: warning
+ignorecase: true
+tokens:
+  - delve
+  - leverage
+  - leverages
+  - leveraging
+  - robust
+  - seamless
+  - seamlessly
+  - powerful
+  - crucial
+  - essential
+  - comprehensive
+  - streamline
+  - elevate
+  - unlock
+  - empower
+  - harness
+  - landscape
+  - ecosystem
+  - tapestry
+  - journey
+  - realm
+  - game-changer
+  - cutting-edge
