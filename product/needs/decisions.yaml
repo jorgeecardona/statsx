@@ -2416,3 +2416,30 @@ decisions:
   - 'Timing pymc and a hand N-mixture model: not done; the time depends on the sampler and the model is
     not the same.'
   consequences: 'A caller who needs one Gaussian step estimate with no draws is faster with statsmodels.'
+
+- id: D-92
+  text: 'EX-1 to EX-3: new module statsx.experiment. adjusted_effect fits one slope per arm with the covariates
+    centred at the pooled mean (Lin 2013; CUPED of Deng et al. 2013 is the one-covariate case) and a
+    Satterthwaite t interval; it refuses, with require=True, a covariate whose mean differs between arms
+    (p below balance_level, 0.001 by default), because that covariate was not measured before the assignment.
+    ratio_effect sums the rows of a unit first and uses the delta method on unit totals (Deng et al. 2018);
+    it refuses a unit in both arms, a mean denominator under 3 standard errors from 0, and fewer than 30 units
+    per arm. split_check gives the chi-square p-value and an always-valid p-value from the Dirichlet-multinomial
+    mixture likelihood ratio (Lindon and Malek 2020), the running minimum of 1 over the ratio. The caller
+    states level; prior_strength defaults to 1000 units. The need EX-3 cites the eBay paper (arXiv 2208.07766),
+    which uses a sequential test of the sample ratio; statsx implements the mixture method of Lindon and
+    Malek, and cites both. The likelihood ratio of the looks is Rust (rust/src/experiment.rs, split_log_ratio): 100,000 looks take 9 ms.
+    adjusted_effect and ratio_effect are NumPy, one pass over the units plus a small least squares: 1,000,000
+    units with 3 covariates take 0.2 s, and 1,000,000 rows of 200,000 units take 0.08 s, on 4 threads.'
+  needs:
+  - EX-1
+  - EX-2
+  - EX-3
+  alternatives:
+  - 'A pooled slope for all units (the CUPED of 2013): not used; one slope per arm stays valid when the
+    covariate acts differently in the arms.'
+  - 'A normal approximation of the sample ratio mismatch test in sequential form (mSPRT on the share): not
+    used; it covers two arms, the mixture covers any number.'
+  consequences: 'A mixture of strength 1000 finds a split off by 1% to 2% of units in a few tens of
+    thousands, and a larger prior_strength finds smaller departures later. The always-valid p-value is larger
+    than the chi-square p-value of the same counts.'

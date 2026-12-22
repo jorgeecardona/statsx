@@ -216,6 +216,10 @@ Every public function and class, with its docstring.
 
 ::: statsx.detection
 
+## statsx.experiment
+
+::: statsx.experiment
+
 ## statsx.filtering
 
 ::: statsx.filtering

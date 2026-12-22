@@ -22,6 +22,7 @@ from statsx import (
     distributions,
     embedding,
     eta,
+    experiment,
     filtering,
     groupsequential,
     multiple,
@@ -70,6 +71,9 @@ RESULTS = (
     "decision.ValueOfInformation",
     "identify.Identification",
     "filtering.AnomalyScores",
+    "experiment.AdjustedEffect",
+    "experiment.RatioEffect",
+    "experiment.SplitCheck",
 )
 
 
@@ -138,6 +142,13 @@ def test_the_results_of_the_functions_carry_their_assumption() -> None:
             require=False,
         ),
         _detection_fit(rng),
+        experiment.adjusted_effect(
+            rng.normal(size=100), rng.integers(0, 2, 100) * 1.0, rng.normal(size=100)
+        ),
+        experiment.ratio_effect(
+            rng.normal(5.0, 1.0, 80), np.ones(80), np.r_[np.ones(40), np.zeros(40)]
+        ),
+        experiment.split_check([50, 52], [0.5, 0.5], level=0.01),
         diagnostics.check_convergence({"mu": rng.normal(size=(4, 500))}),
     ]
     missing = [type(r).__name__ for r in results if not str(getattr(r, "assumption", "")).strip()]

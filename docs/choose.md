@@ -37,6 +37,14 @@ check. See [Every result shows its assumption](recipes/read-the-assumption.md).
 | A budget and several arms | Thompson sampling, Bayes-UCB, successive halving | `statsx.bandit` | [Spending a budget over arms](methods/arms.md) |
 | Several arms and a target error | The best arm, with a stop rule | `statsx.identify` | [Spending a budget over arms](methods/arms.md) |
 
+## Read an experiment
+
+| You have | You want | Use | Read |
+|---|---|---|---|
+| Units in two or more arms | To know whether the split matches the shares you set, also while it runs | `statsx.experiment` | [Read an experiment](methods/experiment.md) |
+| An outcome and a measure of each unit from before the experiment | A tighter effect, and how much variance it removed | `statsx.experiment` | [Read an experiment](methods/experiment.md) |
+| A ratio metric, or many rows per unit | An effect with an interval that counts the unit | `statsx.experiment` | [Read an experiment](methods/experiment.md) |
+
 ## Plan a run
 
 | You have | You want | Use | Read |
@@ -70,6 +78,7 @@ check. See [Every result shows its assumption](recipes/read-the-assumption.md).
 | Sufficient statistics of a sample | A fitted normal, lognormal or shifted exponential | `statsx.distributions` | [Distributions and goodness of fit](methods/distributions.md) |
 | A fitted distribution and a sample | Goodness of fit at an effective sample size | `statsx.goodness` | [Distributions and goodness of fit](methods/distributions.md) |
 | A series of values, one at a time | How surprising each new value is, flagged at a stated false-alarm rate | `statsx.filtering` | [Flag an unusual observation](methods/filtering.md) |
+
 | An array of values or probabilities | The cdf, survival function or quantile of a beta, t or chi-square | `statsx.special` | [Beta, t and chi-square functions](methods/special.md) |
 | Two samples | Whether they drifted: KS, MMD, classifier test, PSI | `statsx.drift` | [Drift between two samples](methods/drift.md) |
 | The 2x2 counts of a yes/no test against a reference | Sensitivity, specificity, likelihood ratios, odds ratio and predictive values, with intervals | `statsx.accuracy` | [Accuracy of a yes/no test against a reference](methods/accuracy.md) |

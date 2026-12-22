@@ -38,6 +38,9 @@ def filter_errors(
     level: float,
     slope: float | None = None,
 ) -> npt.NDArray[np.float64]: ...
+def split_log_ratio(
+    counts: npt.NDArray[np.float64], shares: npt.NDArray[np.float64], strength: float
+) -> npt.NDArray[np.float64]: ...
 def fit_structural(
     y: npt.NDArray[np.float64],
     design: npt.NDArray[np.float64],

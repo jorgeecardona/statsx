@@ -6,6 +6,14 @@ needs:
   sources:
   - {kind: secondary, date: 2026-12-21, who: "Microsoft Experimentation Platform (article)", locator: "https://www.microsoft.com/en-us/research/articles/deep-dive-into-variance-reduction/"}
   - {kind: secondary, date: 2026-12-21, who: "paper on arXiv, variance reduction in online experiments", locator: "https://arxiv.org/abs/2406.06834"}
+  proofs:
+  - test:tests/test_experiment.py::test_the_adjusted_effect_is_the_treatment_term_of_the_regression_with_arm_slopes
+  - test:tests/test_experiment.py::test_variance_removed_is_one_minus_the_squared_correlation
+  - test:tests/test_experiment.py::test_a_covariate_that_does_not_help_removes_nothing
+  - test:tests/test_experiment.py::test_the_interval_covers_the_true_effect_and_the_raw_one_is_wider
+  - test:tests/test_experiment.py::test_slopes_that_differ_by_arm_leave_the_effect_unbiased
+  - test:tests/test_experiment.py::test_a_covariate_measured_after_the_treatment_is_refused
+  - test:tests/test_experiment.py::test_bad_input_to_the_adjusted_effect_is_refused
 - id: EX-2
   text: When the caller's metric is a ratio, or one unit gives many rows, they can get an
     interval that counts the unit and not the row, because an interval over rows is too
@@ -13,9 +21,22 @@ needs:
   sources:
   - {kind: secondary, date: 2026-12-21, who: "Anthropic (article on model evaluations)", locator: "https://www.anthropic.com/research/statistical-approach-to-model-evals"}
   - {kind: secondary, date: 2026-12-21, who: "paper on arXiv", locator: "https://arxiv.org/abs/2406.06834"}
+  proofs:
+  - test:tests/test_experiment.py::test_the_ratio_of_one_denominator_per_unit_is_a_difference_of_means
+  - test:tests/test_experiment.py::test_the_delta_method_standard_error_matches_the_spread_of_repeated_experiments
+  - test:tests/test_experiment.py::test_an_interval_over_rows_is_too_narrow_and_the_unit_interval_holds_its_level
+  - test:tests/test_experiment.py::test_bad_input_to_the_ratio_effect_is_refused
 - id: EX-3
   text: When the caller reads an experiment, they can check whether the split of units
     between the arms matches the split they set, also while the experiment runs, because
     a broken split makes every other number wrong.
   sources:
   - {kind: secondary, date: 2026-12-21, who: "eBay (paper on arXiv)", locator: "https://arxiv.org/abs/2208.07766"}
+  proofs:
+  - test:tests/test_experiment.py::test_the_chi_square_of_the_split_equals_scipy
+  - test:tests/test_experiment.py::test_the_likelihood_ratio_of_two_arms_is_a_beta_binomial_over_a_binomial
+  - test:tests/test_experiment.py::test_a_broken_split_is_flagged_and_a_right_one_is_not
+  - test:tests/test_experiment.py::test_the_always_valid_p_holds_its_level_with_a_look_at_every_step_and_the_chi_square_does_not
+  - test:tests/test_experiment.py::test_the_path_of_the_always_valid_p_never_rises_and_finds_a_drift
+  - test:tests/test_experiment.py::test_the_chi_square_is_withheld_when_a_count_is_expected_below_five
+  - test:tests/test_experiment.py::test_bad_input_to_the_split_check_is_refused

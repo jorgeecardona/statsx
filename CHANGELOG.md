@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `statsx.experiment`: `adjusted_effect` (the effect with measures taken before the experiment, and the variance it removed), `ratio_effect` (a ratio metric with an interval that counts the unit, not the row) and `split_check` (whether the units fell in the arms in the shares set, at one look or at every look).
 - `anomaly_scores` takes `observation_variance` as one value for each step, for a series whose noise is known at each step (the log of a ratio of two counts), and `observation_scale` to allow for overdispersion.
 
 ## [0.2.0] - 2026-12-21
