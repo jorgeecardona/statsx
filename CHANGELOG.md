@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `anomaly_scores` can keep a flagged value out of the state (`skip_flagged`, `max_skipped`) and raises `FilterShiftError` when more flagged values come in a row than you allow, because that is a shift of the level and not an outlier. `statsx.statespace.ewma` gives the exponentially weighted mean with the local level model it is optimal for, and refuses variances that change by step and missing values.
 - `statsx.statespace`: a linear Gaussian state-space model with the filter one observation at a time (`update`, `filter_series`, the Joseph form of the covariance update), the smoother with the auxiliary residuals that tell one bad value from a lasting shift (`smooth`), and the forecast several steps ahead with intervals (`forecast`). `forecast` and `smooth` refuse when the errors of the filter are not white noise of variance 1.
 - `statsx.causal`: `e_value` (how strong a hidden confounder must be to remove an effect) and `complier_effect` (the effect on the units that took a treatment because they were assigned to it, with a set of effects that holds its level when the assignment barely moves uptake, and no point estimate then).
 - `statsx.experiment`: `adjusted_effect` (the effect with measures taken before the experiment, and the variance it removed), `ratio_effect` (a ratio metric with an interval that counts the unit, not the row) and `split_check` (whether the units fell in the arms in the shares set, at one look or at every look).

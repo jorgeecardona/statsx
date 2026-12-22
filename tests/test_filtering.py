@@ -11,7 +11,7 @@ import pytest
 
 from statsx import _accel
 from statsx.errors import StatsxError
-from statsx.filtering import FilterCheckError, anomaly_scores
+from statsx.filtering import FilterCheckError, FilterShiftError, anomaly_scores
 
 F64 = npt.NDArray[np.float64]
 
@@ -426,3 +426,137 @@ def test_anomaly_scores_uses_the_compiled_filter(monkeypatch: pytest.MonkeyPatch
         require=False,
     )
     assert calls
+
+
+def _reference_skipping(
+    y: npt.NDArray[np.float64], level: float, slope: float | None, z: float, max_run: int
+) -> tuple[npt.NDArray[np.float64], int | None]:
+    """The skip rule as plain Python: an error beyond z becomes a missing value for the future."""
+    seen = y.copy()
+    errors = np.full(y.size, np.nan)
+    run, broke = 0, None
+    for t in range(2 if slope is not None else 1, y.size):
+        errors[t] = _reference_errors(seen[: t + 1], 1.0, level, slope)[-1]
+        if abs(errors[t]) <= z:
+            run = 0
+            continue
+        run += 1
+        if run > max_run:
+            broke = t if broke is None else broke
+            run = 0
+        else:
+            seen[t] = np.nan
+    return errors, broke
+
+
+@pytest.mark.parametrize("slope", [None, 0.01])
+def test_the_compiled_skip_rule_equals_the_plain_loops(slope: float | None) -> None:
+    rng = np.random.default_rng(21)
+    y = np.cumsum(rng.normal(0.0, 0.2, 90)) + rng.normal(size=90)
+    y[[20, 21, 50, 70, 71, 72, 73, 74]] += [9.0, 9.0, -8.0, 9.0, 9.0, 9.0, 9.0, 9.0]
+    z = 2.5758293035489
+    want, broke = _reference_skipping(y, 0.04, slope, z, 2)
+    got = anomaly_scores(
+        y,
+        false_alarm_rate=0.01,
+        observation_variance=1.0,
+        level_variance=0.04,
+        slope_variance=slope,
+        skip_flagged=True,
+        max_skipped=2,
+        require=False,
+    )
+    ok = ~np.isnan(want)
+    assert np.array_equal(ok, ~np.isnan(got.errors))
+    assert got.errors[ok] == pytest.approx(want[ok], rel=1e-9)
+    assert got.shift_at == broke
+    assert got.shift_at is not None
+
+
+def test_a_flagged_value_that_is_kept_out_does_not_hide_the_next_one() -> None:
+    rng = np.random.default_rng(22)
+    y = np.cumsum(rng.normal(0.0, 0.3, 200)) + rng.normal(size=200)
+    y[100] += 7.0
+    y[101] += 7.0
+    settings = {"false_alarm_rate": 0.01, "observation_variance": 1.0, "level_variance": 0.09}
+    plain = anomaly_scores(y, require=False, **settings)  # type: ignore[arg-type]
+    kept_out = anomaly_scores(
+        y,
+        skip_flagged=True,
+        max_skipped=3,
+        require=False,
+        **settings,  # type: ignore[arg-type]
+    )
+    assert abs(kept_out.errors[101]) > abs(plain.errors[101]) + 1.0
+    assert kept_out.flagged[100] and kept_out.flagged[101]
+    assert kept_out.skipped is not None
+    assert kept_out.skipped[[100, 101]].all()
+    assert kept_out.shift_at is None
+    assert plain.skipped is None
+
+
+def test_a_run_of_flagged_values_longer_than_the_limit_is_a_shift_and_is_refused() -> None:
+    rng = np.random.default_rng(23)
+    y = np.cumsum(rng.normal(0.0, 0.1, 300)) + rng.normal(size=300)
+    y[150:] += 8.0
+    settings = {
+        "false_alarm_rate": 0.01,
+        "observation_variance": 1.0,
+        "level_variance": 0.01,
+        "skip_flagged": True,
+        "max_skipped": 3,
+    }
+    with pytest.raises(FilterShiftError, match="shift of the level") as raised:
+        anomaly_scores(y, **settings)  # type: ignore[arg-type]
+    assert raised.value.index == 153
+    assert raised.value.max_skipped == 3
+    got = anomaly_scores(y, require=False, **settings)  # type: ignore[arg-type]
+    assert got.shift_at == 153
+    assert got.skipped is not None
+    assert got.skipped[150:153].all()
+    assert not got.skipped[153]
+    assert np.abs(got.errors[170:]).max() < 4.0
+
+
+def test_the_skip_rule_follows_the_side_of_a_one_sided_alternative() -> None:
+    rng = np.random.default_rng(24)
+    y = rng.normal(size=120)
+    y[60] = -9.0
+    settings = {
+        "false_alarm_rate": 0.01,
+        "observation_variance": 1.0,
+        "level_variance": 0.0,
+        "skip_flagged": True,
+        "max_skipped": 2,
+        "require": False,
+    }
+    up = anomaly_scores(y, alternative="greater", **settings)  # type: ignore[arg-type]
+    down = anomaly_scores(y, alternative="less", **settings)  # type: ignore[arg-type]
+    assert up.skipped is not None and not up.skipped[60]
+    assert down.skipped is not None and down.skipped[60]
+
+
+def test_the_assumption_says_that_the_limit_decides_between_an_outlier_and_a_shift() -> None:
+    rng = np.random.default_rng(25)
+    got = anomaly_scores(
+        rng.normal(size=60),
+        false_alarm_rate=0.05,
+        observation_variance=1.0,
+        level_variance=0.0,
+        skip_flagged=True,
+        max_skipped=2,
+        require=False,
+    )
+    assert "max_skipped" in got.assumption
+    assert "look alike" in got.assumption
+
+
+def test_the_skip_rule_needs_a_stated_limit() -> None:
+    y = np.arange(30.0)
+    settings = {"false_alarm_rate": 0.05, "observation_variance": 1.0, "level_variance": 0.1}
+    with pytest.raises(ValueError, match="max_skipped is required"):
+        anomaly_scores(y, skip_flagged=True, **settings)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="not allowed without"):
+        anomaly_scores(y, max_skipped=2, **settings)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="at least 1"):
+        anomaly_scores(y, skip_flagged=True, max_skipped=0, **settings)  # type: ignore[arg-type]

@@ -660,3 +660,122 @@ def smooth(  # noqa: PLR0913 (settings are keyword-only)
         state.cov,
     )
     return SmoothedSeries(means, variances, obs, resid, verdict)
+
+
+@dataclass(frozen=True, slots=True)
+class Ewma:
+    """An exponentially weighted mean, and the local level model it is optimal for.
+
+    Args:
+        level: The weighted mean after each observation: ``m_0 = y_0`` and
+            ``m_t = m_(t-1) + weight * (y_t - m_(t-1))``.
+        weight: The weight of the new observation, in (0, 1).
+        variance_ratio: The level variance over the observation variance of the local level model
+            for which this weight is the steady-state gain of the filter: ``weight**2 / (1 - weight)``.
+        assumption: What the equivalence rests on.
+    """
+
+    level: Floats
+    weight: float
+    variance_ratio: float
+    assumption: str = field(
+        default=(
+            "The series is a local level model with constant variances and no missing value, and "
+            "then this weight is the steady-state gain of its filter. With a variance that changes "
+            "by step, or a missing value, the gain changes and the equivalence does not hold."
+        ),
+        repr=False,
+    )
+
+
+def ewma_weight(observation_variance: float, level_variance: float) -> float:
+    """Return the weight of the exponentially weighted mean that the local level model gives.
+
+    With ``q = level_variance / observation_variance`` the weight is
+    ``(-q + sqrt(q**2 + 4 q)) / 2``: the gain of the Kalman filter of the local level model once
+    it has settled (Muth, 1960; Harvey, 1989).
+
+    Raises:
+        ValueError: If a variance is not a finite number, ``observation_variance`` is not above 0,
+            or ``level_variance`` is not above 0 (the weight would be 0).
+    """
+    for name, v in (
+        ("observation_variance", observation_variance),
+        ("level_variance", level_variance),
+    ):
+        if not math.isfinite(v) or v <= 0.0:
+            raise ValueError(f"{name} must be a finite number above 0, got {v}")
+    q = level_variance / observation_variance
+    return (-q + math.sqrt(q * q + 4.0 * q)) / 2.0
+
+
+def ewma_variance_ratio(weight: float) -> float:
+    """Return the level variance over the observation variance that a weight is optimal for.
+
+    The inverse of ``ewma_weight``: ``weight**2 / (1 - weight)``.
+
+    Raises:
+        ValueError: If ``weight`` is not in (0, 1).
+    """
+    if not 0.0 < weight < 1.0:
+        raise ValueError(f"weight must be in (0, 1), got {weight}")
+    return weight * weight / (1.0 - weight)
+
+
+def ewma(
+    y: npt.ArrayLike,
+    *,
+    weight: float | None = None,
+    observation_variance: float | None = None,
+    level_variance: float | None = None,
+) -> Ewma:
+    """Return the exponentially weighted mean of ``y`` and the local level model it is optimal for.
+
+    Give either ``weight``, or both variances: then the weight is ``ewma_weight`` of them. The mean
+    is the filtered level of the local level model once the filter has settled, so it is optimal
+    (minimum mean squared error) for that model.
+
+    The equivalence holds only for constant variances and no missing value. The function refuses a
+    variance given at each step, and a NaN in ``y``, because the gain of the filter then changes
+    and the weighted mean is no longer the filter.
+
+    Args:
+        y: The observations, a 1-D array of finite values.
+        weight: The weight of the new observation, in (0, 1).
+        observation_variance: Variance of the noise around the level, one value.
+        level_variance: Variance of the random step of the level, one value.
+
+    Raises:
+        ValueError: If both a weight and variances are given, or neither; a variance is not one
+            number; ``y`` has a missing or infinite value; or a value is out of range.
+    """
+    given = [v is not None for v in (observation_variance, level_variance)]
+    if (weight is not None and any(given)) or (weight is None and not all(given)):
+        raise ValueError("give a weight, or both observation_variance and level_variance, not both")
+    for name, v in (
+        ("observation_variance", observation_variance),
+        ("level_variance", level_variance),
+    ):
+        if v is not None and np.ndim(v) != 0:
+            raise ValueError(
+                f"{name} must be one number: the weighted mean is the local level filter only for "
+                "constant variances"
+            )
+    a = np.array(y, dtype=np.float64)
+    if a.ndim != 1 or a.size == 0:
+        raise ValueError("y must be a non-empty 1-D array")
+    if np.any(np.isnan(a)):
+        raise ValueError(
+            "y must have no missing value: a gap changes the gain of the filter, and the weighted "
+            "mean is then not the local level filter"
+        )
+    if not np.all(np.isfinite(a)):
+        raise ValueError("y must hold finite values")
+    if weight is not None:
+        w = float(weight)
+    elif observation_variance is None or level_variance is None:
+        raise ValueError("give a weight, or both observation_variance and level_variance")
+    else:
+        w = ewma_weight(float(observation_variance), float(level_variance))
+    ratio = ewma_variance_ratio(w)
+    return Ewma(_accel.ewma(np.ascontiguousarray(a), w), w, ratio)

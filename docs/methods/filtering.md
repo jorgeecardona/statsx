@@ -136,6 +136,55 @@ Counts that vary more than Poisson give errors with scale above 1, and the scale
 `observation_scale` multiplies every variance. Set it to the scale you measured, or leave it at 1 and
 read the check as a sign that the variances are too small.
 
+## Keep a flagged value out of the state
+
+A bad value moves the level. The next values then look less surprising, and a second bad value can go
+unflagged. With `skip_flagged=True` a flagged value is treated as missing: it does not update the state.
+
+At the moment a value arrives, one outlier and the first value of a lasting shift look alike. You decide
+which it is with `max_skipped`. After more than that many flagged values in a row, the next value is used
+by the filter and `anomaly_scores` raises `FilterShiftError`. There is no default for `max_skipped`.
+
+```python
+y_two = y.copy()
+y_two[100] += 8.0
+y_two[101] += 8.0
+kept = anomaly_scores(
+    y_two, false_alarm_rate=0.01, observation_variance=1.0, level_variance=0.09,
+    skip_flagged=True, max_skipped=3, train=90,
+)
+plain = anomaly_scores(
+    y_two, false_alarm_rate=0.01, observation_variance=1.0, level_variance=0.09, train=90
+)
+print(round(plain.errors[101], 1), round(kept.errors[101], 1), kept.skipped[99:103])
+```
+
+```text
+5.6 7.0 [False  True  True False]
+```
+
+A shift of the level raises the error:
+
+```python
+from statsx.filtering import FilterShiftError
+
+y_shift = y.copy()
+y_shift[150:] += 8.0
+try:
+    anomaly_scores(
+        y_shift, false_alarm_rate=0.01, observation_variance=1.0, level_variance=0.09,
+        skip_flagged=True, max_skipped=3, train=100,
+    )
+except FilterShiftError as error:
+    print(error.index)
+```
+
+```text
+153
+```
+
+With `require=False` the result has `shift_at`, the same position, and `skipped`, the values kept out.
+
 ## References
 
 Durbin, J., & Koopman, S. J. (2012). *Time Series Analysis by State Space Methods*, 2nd ed. Oxford University

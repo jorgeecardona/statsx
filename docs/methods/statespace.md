@@ -86,12 +86,35 @@ print(np.round(path.mean, 2), np.round(path.upper - path.lower, 2))
 [1.01 1.01 1.01] [4.55 4.7  4.85]
 ```
 
+## The exponentially weighted mean is a local level model
+
+An exponentially weighted mean with weight `w` is the filtered level of a local level model, once the
+filter has settled. The model has `level_variance / observation_variance = w**2 / (1 - w)`. So the mean is
+optimal for that model, and the weight comes from two variances:
+
+`w = (-q + sqrt(q**2 + 4 q)) / 2`, with `q = level_variance / observation_variance`.
+
+```python
+from statsx.statespace import ewma, ewma_variance_ratio
+
+fit = ewma(y, observation_variance=1.0, level_variance=0.09)
+print(round(fit.weight, 3), round(ewma_variance_ratio(fit.weight), 3), round(fit.level[-1], 2))
+```
+
+```text
+0.258 0.09 1.01
+```
+
+The equivalence holds only for constant variances and no missing value. A variance that changes by step, or
+a gap, changes the gain of the filter. `ewma` refuses both and says why.
+
 ## What it assumes
 
 - The series is the observation of a state that follows the model you state.
 - The variances you state are the true ones. The interval takes them as known, so it is too narrow when
   they were estimated.
 - The model does not change after the last observation.
+- For `ewma`: the variances are constant and there is no missing value.
 
 ## What the library checks and does not check
 
@@ -114,7 +137,10 @@ It does not check:
 ## References
 
 Durbin, J., & Koopman, S. J. (2012). *Time Series Analysis by State Space Methods*, 2nd ed. Oxford University
-Press. Chapter 4.
+Press. Chapter 4 (filter, smoother, forecast) and section 2.7 (the exponentially weighted mean).
+
+Muth, J. F. (1960). Optimal properties of exponentially weighted forecasts. *Journal of the American
+Statistical Association* 55(290):299-306. https://doi.org/10.1080/01621459.1960.10482064
 
 Bucy, R. S., & Joseph, P. D. (1968). *Filtering for Stochastic Processes with Applications to Guidance*.
 Interscience.

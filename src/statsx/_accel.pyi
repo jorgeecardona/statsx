@@ -38,6 +38,16 @@ def filter_errors(
     level: float,
     slope: float | None = None,
 ) -> npt.NDArray[np.float64]: ...
+def ewma(y: npt.NDArray[np.float64], weight: float) -> npt.NDArray[np.float64]: ...
+def filter_errors_robust(
+    y: npt.NDArray[np.float64],
+    noise: npt.NDArray[np.float64],
+    level: float,
+    low: float,
+    high: float,
+    max_run: int,
+    slope: float | None = None,
+) -> tuple[npt.NDArray[np.float64], int]: ...
 def kalman_run(
     y: npt.NDArray[np.float64],
     noise: npt.NDArray[np.float64],

@@ -10,6 +10,9 @@ from statsx.statespace import (
     StateSpaceError,
     check,
     diffuse_start,
+    ewma,
+    ewma_variance_ratio,
+    ewma_weight,
     filter_series,
     forecast,
     smooth,
@@ -376,3 +379,71 @@ def test_bad_series_and_settings_are_refused() -> None:
         forecast(model, filter_series(model, state, np.arange(30.0)).state, 0)
     with pytest.raises(ValueError, match="needs at least"):
         check(filter_series(model, state, np.array([1.0, 2.0, 3.0])).state)
+
+
+def test_the_weight_of_the_weighted_mean_is_the_gain_of_the_settled_filter() -> None:
+    assert ewma_weight(1.0, 1.0) == pytest.approx((np.sqrt(5.0) - 1.0) / 2.0, abs=1e-15)
+    assert ewma_variance_ratio(ewma_weight(1.0, 1.0)) == pytest.approx(1.0, abs=1e-14)
+    for ratio in (0.01, 0.3, 1.0, 25.0):
+        w = ewma_weight(2.0, 2.0 * ratio)
+        assert ewma_variance_ratio(w) == pytest.approx(ratio, rel=1e-12)
+        # the gain of the filter, from the steady-state predicted variance p = P / H
+        p = (ratio + np.sqrt(ratio * ratio + 4.0 * ratio)) / 2.0
+        assert w == pytest.approx(p / (1.0 + p), rel=1e-12)
+
+
+@pytest.mark.parametrize("ratio", [0.01, 0.3, 1.0, 25.0])
+def test_the_weighted_mean_equals_the_level_of_the_filter_after_it_has_settled(
+    ratio: float,
+) -> None:
+    rng = np.random.default_rng(31)
+    model = StateSpace.local_level(observation_variance=1.0, level_variance=ratio)
+    y, _ = _series(rng, model, 600, np.zeros(1), np.eye(1))
+    fit = ewma(y, observation_variance=1.0, level_variance=ratio)
+    run = filter_series(model, diffuse_start(model), y)
+    assert fit.level[300:] == pytest.approx(run.mean[300:, 0], abs=1e-9)
+    assert fit.weight == pytest.approx(ewma_weight(1.0, ratio))
+    plain = np.empty(y.size)
+    m = y[0]
+    for t, value in enumerate(y):
+        m += fit.weight * (value - m)
+        plain[t] = m
+    assert fit.level == pytest.approx(plain, abs=1e-12)
+
+
+def test_a_weight_is_the_same_as_the_variances_it_comes_from() -> None:
+    y = np.cumsum(np.random.default_rng(32).normal(size=50))
+    by_weight = ewma(y, weight=0.25)
+    by_variance = ewma(y, observation_variance=1.0, level_variance=ewma_variance_ratio(0.25))
+    assert by_variance.weight == pytest.approx(0.25, abs=1e-14)
+    assert by_variance.level == pytest.approx(by_weight.level, abs=1e-12)
+    assert by_weight.variance_ratio == pytest.approx(0.25**2 / 0.75)
+    assert "constant variances" in by_weight.assumption
+
+
+def test_the_weighted_mean_is_refused_for_a_variance_at_each_step_and_for_missing_values() -> None:
+    y = np.arange(20.0)
+    with pytest.raises(ValueError, match="constant variances"):
+        ewma(y, observation_variance=np.ones(20), level_variance=0.1)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="constant variances"):
+        ewma(y, observation_variance=1.0, level_variance=np.full(20, 0.1))  # type: ignore[arg-type]
+    gap = y.copy()
+    gap[5] = np.nan
+    with pytest.raises(ValueError, match="no missing value"):
+        ewma(gap, weight=0.3)
+    with pytest.raises(ValueError, match="finite"):
+        ewma(np.append(y, np.inf), weight=0.3)
+    with pytest.raises(ValueError, match="not both"):
+        ewma(y, weight=0.3, observation_variance=1.0, level_variance=0.1)
+    with pytest.raises(ValueError, match="not both"):
+        ewma(y)
+    with pytest.raises(ValueError, match="not both"):
+        ewma(y, observation_variance=1.0)
+    with pytest.raises(ValueError, match="weight must be in"):
+        ewma(y, weight=1.0)
+    with pytest.raises(ValueError, match="weight must be in"):
+        ewma(y, weight=0.0)
+    with pytest.raises(ValueError, match="above 0"):
+        ewma_weight(1.0, 0.0)
+    with pytest.raises(ValueError, match="non-empty"):
+        ewma(np.array([]), weight=0.3)

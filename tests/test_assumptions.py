@@ -78,6 +78,7 @@ RESULTS = (
     "statespace.FilterRun",
     "statespace.ForecastPath",
     "statespace.SmoothedSeries",
+    "statespace.Ewma",
     "causal.EValue",
     "causal.ComplierEffect",
     "experiment.AdjustedEffect",
@@ -126,6 +127,7 @@ def _state_space_results(rng: np.random.Generator) -> list[object]:
         run,
         statespace.forecast(model, run.state, 3, require=False),
         statespace.smooth(model, state, y, require=False),
+        statespace.ewma(y, weight=0.3),
     ]
 
 

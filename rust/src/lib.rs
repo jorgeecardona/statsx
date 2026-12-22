@@ -51,6 +51,8 @@ fn _accel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(eta::nig_predict, m)?)?;
     m.add_function(wrap_pyfunction!(structural::fit_structural, m)?)?;
     m.add_function(wrap_pyfunction!(filter::filter_errors, m)?)?;
+    m.add_function(wrap_pyfunction!(filter::filter_errors_robust, m)?)?;
+    m.add_function(wrap_pyfunction!(filter::ewma, m)?)?;
     m.add_function(wrap_pyfunction!(experiment::split_log_ratio, m)?)?;
     m.add_function(wrap_pyfunction!(statespace::kalman_run, m)?)?;
     m.add_function(wrap_pyfunction!(statespace::kalman_smooth, m)?)?;

@@ -122,6 +122,22 @@ class FilterCheckError(StatsxError, RuntimeError):
         self.check = check
 
 
+class FilterShiftError(StatsxError, RuntimeError):
+    """Raised when more flagged values in a row were skipped than the caller allowed.
+
+    A run of flagged values that long is a shift of the level, not a set of outliers. ``index`` is the
+    first value that would be the one after the run, and ``max_skipped`` is the run the caller allowed.
+    """
+
+    def __init__(self, index: int, max_skipped: int) -> None:
+        super().__init__(
+            f"{max_skipped + 1} flagged values in a row ended at position {index}: that is a shift "
+            "of the level and not an outlier. Skipping them keeps the filter on the old level"
+        )
+        self.index = index
+        self.max_skipped = max_skipped
+
+
 @dataclass(frozen=True, slots=True)
 class AnomalyScores:
     """The standardised one-step errors of a series, and which of them are flagged.
@@ -139,6 +155,10 @@ class AnomalyScores:
         n_missing: Missing observations after them.
         n_samples: Observations in the series.
         check: The checks on the errors of the window.
+        skipped: True where a flagged value was kept out of the state (``skip_flagged=True``). None
+            when no value was kept out.
+        shift_at: With ``skip_flagged=True``, the first position where more than ``max_skipped``
+            flagged values in a row were skipped, and the value was used. None when there is none.
     """
 
     errors: Floats
@@ -151,6 +171,8 @@ class AnomalyScores:
     n_missing: int
     n_samples: int
     check: FilterCheck
+    skipped: npt.NDArray[np.bool_] | None = None
+    shift_at: int | None = None
     assumption: str = field(
         default=(
             "The series is a level plus independent Gaussian noise, the level (and the slope, with a "
@@ -158,6 +180,46 @@ class AnomalyScores:
         ),
         repr=False,
     )
+
+
+_SKIP_ASSUMPTION = (
+    "The series is a level plus independent Gaussian noise, the level (and the slope, with a trend) "
+    "follows a Gaussian random walk, and the variances stated are the true ones. A flagged value is "
+    "kept out of the state. At arrival an outlier and the first value of a shift of the level look "
+    "alike, and max_skipped, which the caller states, decides which it is: a run of flagged values "
+    "longer than that is taken as a shift."
+)
+
+
+def _flags(errors: Floats, alternative: Alternative, z: float) -> npt.NDArray[np.bool_]:
+    with np.errstate(invalid="ignore"):
+        if alternative == "two-sided":
+            return np.abs(errors) > z
+        if alternative == "greater":
+            return errors > z
+        return errors < -z
+
+
+def _run_filter(
+    a: Floats,
+    noise: Floats,
+    variances: tuple[float, float | None],
+    limit: tuple[Alternative, float],
+    max_skipped: int | None,
+) -> tuple[Floats, int | None]:
+    """Return the errors and, with a skip rule, where a run of skipped values was too long."""
+    level_variance, slope_variance = variances
+    if max_skipped is None:
+        if slope_variance is None:
+            return _filter_level(a, noise, level_variance), None
+        return _filter_trend(a, noise, level_variance, slope_variance), None
+    alternative, z = limit
+    low = -math.inf if alternative == "greater" else -z
+    high = math.inf if alternative == "less" else z
+    errors, found = _accel.filter_errors_robust(
+        np.ascontiguousarray(a), noise, level_variance, low, high, max_skipped, slope_variance
+    )
+    return errors, None if found < 0 else int(found)
 
 
 def _filter_level(y: Floats, noise: Floats, level: float) -> Floats:
@@ -301,6 +363,8 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
     lags: int | None = None,
     check_level: float = 0.01,
     require: bool = True,
+    skip_flagged: bool = False,
+    max_skipped: int | None = None,
 ) -> AnomalyScores:
     """Return the standardised one-step errors of ``y`` and flag those beyond a stated rate.
 
@@ -333,6 +397,13 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
     1, and an anomaly inside the window of the check raises its sum of squares. Give ``train``
     as the observations known to be normal, and the rest are scored by the same filter.
 
+    With ``skip_flagged=True`` a flagged value is kept out of the state: the filter treats it as
+    missing, so one bad value does not move the level and hide the values after it. At the moment
+    a value arrives, an outlier and the first value of a shift of the level look alike. The caller
+    decides which it is with ``max_skipped``: after more than that many flagged values in a row, the
+    next value is used by the filter and the function raises ``FilterShiftError``, because a run
+    that long is a shift. With ``require=False`` it returns the scores and ``shift_at``.
+
     This is a statistical tool, not a medical device. Do not use it as the only basis of a
     decision about the health or safety of a person.
 
@@ -356,9 +427,16 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
         lags: Lags of the Ljung-Box test. None takes ``min(10, n / 5)``, with ``n`` the errors in
             the window.
         check_level: Each check fails when its p-value is below this, in (0, 1).
-        require: When True, raise ``FilterCheckError`` if a check fails.
+        require: When True, raise ``FilterCheckError`` if a check fails, and ``FilterShiftError``
+            on a run of skipped values that is too long.
+        skip_flagged: When True, a flagged value does not update the state.
+        max_skipped: The most flagged values in a row that are skipped, at least 1. Required with
+            ``skip_flagged=True`` and not allowed without it. There is no default: the caller
+            states how long a run is an outlier and not a shift.
 
     Raises:
+        FilterShiftError: If more than ``max_skipped`` flagged values come in a row and
+            ``require`` is True.
         FilterCheckError: If a check fails and ``require`` is True.
         ValueError: If ``y`` is not a 1-D array of finite values or NaN, a leading value is
             missing, a variance or a rate is out of range, or the window holds too few errors.
@@ -367,24 +445,32 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
     _check_variance("level_variance", level_variance, positive=False)
     if slope_variance is not None:
         _check_variance("slope_variance", slope_variance, positive=False)
+    if skip_flagged != (max_skipped is not None):
+        raise ValueError(
+            "max_skipped is required with skip_flagged=True and not allowed without it"
+        )
+    if max_skipped is not None and max_skipped < 1:
+        raise ValueError(f"max_skipped must be at least 1, got {max_skipped}")
     leading = 1 if slope_variance is None else 2
     a = _as_series(y, leading, train)
     noise = _noise_by_step(observation_variance, observation_scale, a)
-    if slope_variance is None:
-        errors = _filter_level(a, noise, level_variance)
-    else:
-        errors = _filter_trend(a, noise, level_variance, slope_variance)
+    z = -float(norm_ppf(false_alarm_rate / (2.0 if alternative == "two-sided" else 1.0)))
+    errors, shift_at = _run_filter(
+        a, noise, (level_variance, slope_variance), (alternative, z), max_skipped
+    )
+    if require and shift_at is not None and max_skipped is not None:
+        raise FilterShiftError(shift_at, max_skipped)
     check = _check(errors, train, lags, check_level)
     if require:
         check.require()
-    z = -float(norm_ppf(false_alarm_rate / (2.0 if alternative == "two-sided" else 1.0)))
-    with np.errstate(invalid="ignore"):
-        if alternative == "two-sided":
-            flagged = np.abs(errors) > z
-        elif alternative == "greater":
-            flagged = errors > z
-        else:
-            flagged = errors < -z
+    flagged = _flags(errors, alternative, z)
+    skipped: npt.NDArray[np.bool_] | None = None
+    assumption: dict[str, str] = {}
+    if max_skipped is not None:
+        skipped = flagged.copy()
+        if shift_at is not None:
+            skipped[shift_at] = False
+        assumption = {"assumption": _SKIP_ASSUMPTION}
     return AnomalyScores(
         errors=errors,
         p_values=_p_values(errors, alternative),
@@ -396,4 +482,7 @@ def anomaly_scores(  # noqa: PLR0913 (settings are keyword-only)
         n_missing=int(np.isnan(a[leading:]).sum()),
         n_samples=a.size,
         check=check,
+        skipped=skipped,
+        shift_at=shift_at,
+        **assumption,
     )

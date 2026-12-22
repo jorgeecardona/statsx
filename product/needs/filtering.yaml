@@ -124,6 +124,13 @@ needs:
   - kind: assumption
     who: claude-fable-5-2 (research agent, via pm)
     date: '2026-12-21'
+  proofs:
+  - test:tests/test_filtering.py::test_the_compiled_skip_rule_equals_the_plain_loops
+  - test:tests/test_filtering.py::test_a_flagged_value_that_is_kept_out_does_not_hide_the_next_one
+  - test:tests/test_filtering.py::test_a_run_of_flagged_values_longer_than_the_limit_is_a_shift_and_is_refused
+  - test:tests/test_filtering.py::test_the_skip_rule_follows_the_side_of_a_one_sided_alternative
+  - test:tests/test_filtering.py::test_the_assumption_says_that_the_limit_decides_between_an_outlier_and_a_shift
+  - test:tests/test_filtering.py::test_the_skip_rule_needs_a_stated_limit
 - id: FL-11
   text: When the caller uses an exponentially weighted mean, they can see the local
     level model it is optimal for and get the weight from two variances, and are refused
@@ -133,3 +140,8 @@ needs:
   - kind: assumption
     who: claude-fable-5-2 (research agent, via pm)
     date: '2026-12-21'
+  proofs:
+  - test:tests/test_statespace.py::test_the_weight_of_the_weighted_mean_is_the_gain_of_the_settled_filter
+  - test:tests/test_statespace.py::test_the_weighted_mean_equals_the_level_of_the_filter_after_it_has_settled
+  - test:tests/test_statespace.py::test_a_weight_is_the_same_as_the_variances_it_comes_from
+  - test:tests/test_statespace.py::test_the_weighted_mean_is_refused_for_a_variance_at_each_step_and_for_missing_values

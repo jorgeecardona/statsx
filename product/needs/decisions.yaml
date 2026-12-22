@@ -2491,3 +2491,28 @@ decisions:
   - 'A multivariate observation: not done; one observation per step.'
   consequences: 'A caller who wants an exact diffuse start of a model other than the local level and the
     local linear trend gets an approximation, about 1e-8 of the data scale at the default.'
+
+- id: D-95
+  text: 'FL-10 and FL-11: anomaly_scores takes skip_flagged and max_skipped. A flagged value is treated as
+    missing in the Rust filter (rust/src/filter.rs, filter_errors_robust): the state is predicted and not
+    updated, and the error of the next value is made from the old state. After more than max_skipped flagged
+    values in a row the next value is used and its position is reported, and anomaly_scores raises
+    FilterShiftError (with require=False it returns shift_at and the skipped values). max_skipped has no
+    default and is required with skip_flagged, because the caller decides how long a run is an outlier and not
+    a shift; at arrival the two look alike, and the result says so in its assumption. The checks of the errors
+    still run on all errors, skipped ones included, so a run of anomalies inside the window raises the sum of
+    squares as before. ewma, ewma_weight and ewma_variance_ratio are in statsx.statespace: the weight of an
+    exponentially weighted mean is the steady-state gain of the local level filter, (-q + sqrt(q^2 + 4q)) / 2
+    with q the level variance over the observation variance, and the inverse is w^2 / (1 - w). The loop of
+    ewma is Rust. ewma refuses variances given at each step and missing values, because the equivalence holds
+    only for constant variances.'
+  needs:
+  - FL-10
+  - FL-11
+  alternatives:
+  - 'Down-weighting a flagged value (a Huber or Student-t update) instead of skipping it: not done; the need
+    asks to keep it out of the state, and a down-weight still moves the level.'
+  - 'Resuming from the old state after a shift (a reset of the level): not done; after a break the next value
+    is used and the caller reads shift_at.'
+  consequences: 'A caller who skips flagged values and has a true shift gets the error at the first value
+    after the run, not at its start: the shift is found max_skipped + 1 values late.'
