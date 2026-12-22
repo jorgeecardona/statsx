@@ -20,9 +20,13 @@ it from scores with `scores[:, 1:] - scores[:, [0]]` when column 0 is the refere
 several measures, put the columns of every measure in one matrix: they are one family.
 
 Each resample draws the items once for all columns, so the correlation between columns is kept. The
-statistic of a resample is the largest of `|mean* - mean| / se` over the columns. The multiplier `c`
-is its `level` quantile, and each interval is `mean +/- c * se`. The adjusted p-value of a column is
-the share of resamples whose largest value reaches the observed `|mean| / se`.
+statistic of a resample is the largest of `|mean* - mean| / se` over the columns. With B =
+`n_resamples`, the multiplier `c` is the `ceil(level * (B + 1))`-th smallest of these values, and
+each interval is `mean +/- c * se`. The adjusted p-value of a column is
+`(1 + #{resamples whose largest value >= |mean| / se}) / (1 + B)`. It is never below `1 / (1 + B)`:
+with the default B = 2000 the smallest value is 0.0005, which prints as 0.000.
+
+Defaults: `level=0.95`, `n_resamples=2000`, `seed=0`.
 
 ```python
 from statistics import NormalDist
@@ -57,7 +61,9 @@ candidate 3: +0.43 [+0.18, +0.69] p = 0.000
 studentised shifts in the same resamples. A small `p_greater` says the difference is above 0 by more
 than the K comparisons explain. They are p-values, not the probability that the difference lies on
 one side. To report "better, not told apart, worse", use `p_greater` and `p_less` against your
-alpha.
+alpha. Each p-value controls the error of one direction. Using both against the same alpha lets the
+family-wise error of the two-sided statement reach 2 alpha. Alpha = 0.05 per side matches the
+intervals at `level=0.9`.
 
 ```python
 side = np.where(
