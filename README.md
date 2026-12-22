@@ -64,7 +64,8 @@ they assume.
 
 ## Why statsx
 
-Every result says what it assumes, the hot loops run in Rust, and NumPy is the only dependency.
+Each methods page says what the method assumes, part of the numerical code runs in Rust, and
+NumPy is the only dependency.
 
 `scipy.stats` covers many of the same point tests and intervals. Use it when you need a stable,
 widely-deployed package, or when you need tests that statsx does not have.
@@ -99,7 +100,7 @@ Each method follows a published paper, and its module docstring lists the refere
 [methods pages](https://cardona-oss.gitlab.io/statsx/methods/intervals/) state the model,
 the formulas and the guarantee.
 
-Of the 45 method modules, 22 import the Rust extension `statsx._accel`, 17 import it through
+Of the 50 method modules, 25 import the Rust extension `statsx._accel`, 19 import it through
 another statsx module, and 6 are Python and NumPy only (`allocation`, `alwaysvalid`,
 `groupsequential`, `identify`, `multiple`, `rating`).
 
