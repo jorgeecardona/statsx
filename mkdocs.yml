@@ -128,7 +128,6 @@ nav:
       - Threads, containers and repeat runs: recipes/threads.md
       - Speed against statsmodels and pandas: recipes/speed-against-statsmodels.md
       - Every result shows its assumption: recipes/read-the-assumption.md
-  - Move from fastumap: migrate-from-fastumap.md
   - API reference: api.md
   - Ideas and open questions: ideas.md
   - Changelog: changelog.md

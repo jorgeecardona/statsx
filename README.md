@@ -79,21 +79,6 @@ statsx adds what scipy does not have:
 - A Bradley-Terry fit with per-judge models for ranking from pairwise outcomes.
 - Forecasting of count series: trend with anomaly detection and causal impact.
 
-## Speed
-
-Compared with `fastumap` on 1024 columns and 4 threads (one run each, 2026-12-16). statsx is
-faster on some calls and slower on others:
-
-| Call | fastumap | statsx |
-|---|---|---|
-| UMAP, 5,000 rows | 14 s | 4.7 s |
-| Mini-batch k-means (k=40), 250,000 rows | 25 s, 4.4 GB | 4.3 s, 1.1 GB |
-| HDBSCAN, 5,000 rows | 1.0 s | 3.0 s |
-
-The two libraries do not do the same work in every call. Machine, method and all rows are in
-[Move from fastumap to statsx](https://cardona-oss.gitlab.io/statsx/migrate-from-fastumap/). To
-repeat one row: `uv run python scripts/compare_fastumap.py statsx kmeans 100000 --threads 4`.
-
 ## Key features
 
 The module docstring and the references of each methods page list the sources of a method, say

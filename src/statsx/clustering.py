@@ -834,7 +834,7 @@ def elbow_k(  # noqa: PLR0913 (settings are keyword-only)
 
     With ``scale="log"`` the curve is the logarithm of the inertia, so each drop is measured
     against the inertia at that k. On the raw inertia, a few large early drops can hide the bend.
-    The logarithm is a choice of statsx, taken from fastumap, and is not in the paper.
+    The logarithm is a choice of statsx and is not in the paper.
 
     An elbow compares no model of "no clusters": a curve from uniform data bends too, and it never
     answers 1. ``choose_k`` (the gap statistic) can answer 1. Use it to ask whether there are

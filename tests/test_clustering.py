@@ -453,7 +453,7 @@ def test_the_gap_margins_are_the_rule_and_the_pick_is_the_first_that_meets_it() 
 
 
 def test_a_flat_gap_curve_has_a_pick_that_moves_and_a_small_decision_margin() -> None:
-    # fastumap and statsx issue 17: unit vectors in many dimensions, 8 planted centres
+    # statsx issue 17: unit vectors in many dimensions, 8 planted centres
     rng = np.random.default_rng(0)
     centres = rng.normal(size=(8, 128))
     centres /= np.linalg.norm(centres, axis=1, keepdims=True)

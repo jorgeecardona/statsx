@@ -263,8 +263,8 @@ True 1
 
 Read `inertia_rises`. The best possible inertia never rises with `k`, so a value above 0 means
 that a fit missed it: raise `n_init`. `scale="linear"` uses the inertia itself. The logarithm is
-the default because large early drops can hide the bend on the raw values; it is a choice taken
-from fastumap, not part of the paper. The paper also smooths the data with a spline. `elbow_k` does
+the default because large early drops can hide the bend on the raw values; it is a choice of statsx,
+not part of the paper. The paper also smooths the data with a spline. `elbow_k` does
 not smooth: it has one value per `k`.
 
 `find_knees(x, y)` is the algorithm alone, for any curve that rises and bends downwards.

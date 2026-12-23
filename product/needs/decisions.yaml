@@ -1700,7 +1700,7 @@ decisions:
     in about 5 s for 300 iterations on 4 threads. It can come as its own need.'
   - 'The elbow of the inertia curve to choose k: not used; it has no null model and no rule that says
     "no clusters". The gap statistic can answer k = 1.'
-  - 'Float32 for speed, as fastumap does: not used; the labels then differ from the nearest float64
+  - 'Float32 for speed: not used; the labels then differ from the nearest float64
     centroid and need a repair pass. f64 costs about twice the time and removes the repair.'
   consequences: 'Three planted blobs gave k = 3 in 40 of 40 runs. Uniform data gave k = 1 in 38 of 40,
     and 2 in the others. The gap statistic assumes the null model is uniform over the range of the
@@ -1767,7 +1767,7 @@ decisions:
   needs:
   - CL-3
   alternatives:
-  - 'A neighbour-graph approximation of the tree, as fastumap does: not used; it can split a cluster whose
+  - 'A neighbour-graph approximation of the tree: not used; it can split a cluster whose
     points are all farther apart than their n_neighbors-th neighbour, and it needs a neighbour index.
     The exact tree costs O(n^2 d); a dual-tree Boruvka algorithm (McInnes & Healy 2017) is sub-quadratic
     and can come as its own need.'
@@ -1843,8 +1843,8 @@ decisions:
   needs:
   - CL-5
   alternatives:
-  - 'The angular distance arccos(cos), which is a metric: not used; fastumap and umap-learn use 1 - cos,
-    and replacing fastumap needs the same values.'
+  - 'The angular distance arccos(cos), which is a metric: not used; umap-learn uses 1 - cos,
+    and callers who move from it need the same values.'
   - 'Leave a zero row as zero distance to everything: not used; the angle of a zero vector is undefined,
     and a computation that runs is not evidence that its assumption holds.'
   consequences: 'The neighbours and distances equal the exact 1 - cos from the full matrix to 1e-12. Scaling
@@ -1902,27 +1902,27 @@ decisions:
 
 - id: D-70
   text: 'statsx gets the elbow of the k-means inertia after all, as elbow_k, next to the gap statistic. D-63
-    left it out because it has no null model; fastumap callers choose k with it, and the move needs it.
+    left it out because it has no null model; callers choose k with it, and the move needs it.
     find_knees is the Kneedle algorithm of Satopaa, Albrecht, Irwin and Raghavan (2011), steps 2 to 6,
     offline: scale to the unit square, take y - x, take each local maximum, and declare a knee when the
     difference falls below maximum - S / (n - 1) before it rises again. elbow_k applies it to the inertia
     curve turned upside down and returns the candidate with the largest difference, which is the rule of
-    fastumap, with is_knee saying whether the paper declares a knee there. Choices that are not in the
-    paper: no smoothing spline (one value per k); the logarithm of the inertia by default, as fastumap
-    does (fastumap issue 30); k from 2 by default; n_init 5. The docs say that an elbow never answers 1
+    the paper, with is_knee saying whether the paper declares a knee there. Choices that are not in the
+    paper: no smoothing spline (one value per k); the logarithm of the inertia by default, so each drop
+    is relative to its inertia; k from 2 by default; n_init 5. The docs say that an elbow never answers 1
     and bends on uniform data too, and point to choose_k.'
   needs:
   - MG-1
   alternatives:
-  - 'Return only a knee that Kneedle declares, and nothing otherwise: not used; callers of fastumap get a k
+  - 'Return only a knee that Kneedle declares, and nothing otherwise: not used; callers get a k
     every time. is_knee and knees carry what the paper says.'
-  - 'The rule of fastumap alone (the largest difference), without the threshold of the paper: not used; it
+  - 'The rule of the largest difference alone, without the threshold of the paper: not used; it
     answers for a straight line and cannot say that no knee was found.'
   - 'Replace the gap statistic in choose_k: not used; it can answer one cluster, and callers of statsx use
     it.'
   consequences: 'Figure 2 of the paper is reproduced: the knee at x = 0.22. 3, 5 and 7 planted clusters are
     found for 3 seeds each. On uniform data elbow_k picks a k above 1 where choose_k answers 1. The answers
-    need not equal those of fastumap: k-means here is full Lloyd in float64 with 5 starts.'
+    need not equal those of other libraries: k-means here is full Lloyd in float64 with 5 starts.'
 
 - id: D-71
   text: 'kmeans, elbow_k, dbscan, k_distances and hdbscan take metric="cosine", the distance 1 - cos, computed
@@ -1938,15 +1938,15 @@ decisions:
   needs:
   - MG-2
   alternatives:
-  - 'Euclidean k-means on unit rows, as fastumap does: not used; its centres are shorter than 1, more so for
+  - 'Euclidean k-means on unit rows: not used; its centres are shorter than 1, more so for
     a wide cluster, and it optimises no stated cosine objective.'
-  - 'HDBSCAN with the chord distance sqrt(2 (1 - cos)), which is a metric, as fastumap does: not used;
+  - 'HDBSCAN with the chord distance sqrt(2 (1 - cos)), which is a metric: not used;
     metric="cosine" means 1 - cos in every function, so eps, k-distances and densities share one unit.
     Callers who want the chord scale the rows themselves.'
   - 'A cosine gap statistic: not written; it needs a reference distribution on directions, and none was
     taken from a paper.'
   consequences: 'Cosine k-means reaches the exhaustive optimum on 10 points; DBSCAN and HDBSCAN equal their
-    definitions on the 1 - cos matrix. Labels can differ from fastumap, and the migration page says so.'
+    definitions on the 1 - cos matrix. Labels can differ from a library that uses the chord distance.'
 
 - id: D-72
   text: 'choose_k keeps the rule of Tibshirani, Walther & Hastie (2001), the smallest k with gap(k) >= gap(k+1)
@@ -1982,7 +1982,7 @@ decisions:
   - 'Randomized SVD (Halko, Martinsson & Tropp 2011): not used yet; the exact scatter matrix is cheap for
     the widths in sight (1024 columns) and gives the same answer on every run. It can come with MG-5 if the
     time says so.'
-  - 'A pca_dim argument on kmeans, hdbscan and umap, as fastumap has: not used; one function composes with
+  - 'A pca_dim argument on kmeans, hdbscan and umap: not used; one function composes with
     all of them, and the caller decides in which space centres and new points live.'
   - 'A PCA kernel in Rust: not written; NumPy is already the only run time dependency, and its eigensolver
     is a published, tested one.'
@@ -2008,8 +2008,8 @@ decisions:
     limit needs the distances to choose it.'
   - 'Recompute every pair by differences: not used; the move keeps the matrix product and its speed.'
   consequences: 'Assignment equals the definition from all pairs in both distances. kmeans, assignment and
-    silhouette are unchanged for data moved to 1e8 and 1e11. The labels of fastumap cosine centres are
-    reproduced with unit rows and the Euclidean distance, which the migration page says.'
+    silhouette are unchanged for data moved to 1e8 and 1e11. The labels of Euclidean k-means on unit rows are
+    reproduced with unit rows and the Euclidean distance.'
 
 - id: D-75
   text: 'KMeansFit.dispersion[c] is the mean distance of the rows labelled c to centroid c, Euclidean and not
@@ -2023,7 +2023,7 @@ decisions:
   - 'Store the distance of every row in the fit: not done; fit.assign(x) returns them when needed.'
   - 'A dispersion for DBSCAN and HDBSCAN clusters: not done; they have no centroid.'
   consequences: 'dispersion equals the definition in both distances. A cosine dispersion is smaller than the
-    one of fastumap, which is a chord distance; the migration page says so.'
+    chord distance.'
 
 - id: D-76
   text: 'The exact squared distance of two rows (k-means seeding, assignment and inertia; the recomputation of
@@ -2032,17 +2032,16 @@ decisions:
     lanes are added in a fixed tree and the last values one by one, so every processor gives the same bits,
     and below eight columns the result is the plain running sum. The k-means kernel reads the caller''s
     array without a copy (it must be C-contiguous, which the Python layer ensures), and the tolerance scale
-    is computed in blocks of rows. Measured against fastumap 0.3.3 at 1024 columns (MG-5): statsx is
-    faster for UMAP (1.1 s against 4.0 s at 1,000 rows) and after PCA to 16 columns, and slower on all
-    columns for HDBSCAN (17 s against 3.2 s at 5,000 rows) and k-means (205 s against 27 s at 250,000
-    rows), with less memory for k-means.'
+    is computed in blocks of rows. Measured at 1024 columns against another library (MG-5): UMAP took 1.1 s
+    against 4.0 s at 1,000 rows, HDBSCAN 17 s against 3.2 s at 5,000 rows, and k-means 205 s against
+    27 s at 250,000 rows, with less memory for k-means.'
   needs:
   - MG-5
   alternatives:
   - 'Mini-batch k-means (Sculley 2010) to close the gap at large n: not written yet; it is the next step if
     the full-width timings stop the switch.'
-  - 'An approximate neighbour graph for HDBSCAN, as fastumap uses: not written; statsx keeps exact results
-    here (D-65), and PCA first is faster than fastumap and exact on the reduced data.'
+  - 'An approximate neighbour graph for HDBSCAN: not written; statsx keeps exact results
+    here (D-65), and PCA first is faster and exact on the reduced data.'
   - 'Float32 kernels: not written; they would halve the memory traffic, and exact float64 distances are what
     the tests check.'
   - 'Fused multiply-add: not used; results would differ between processors.'
@@ -2131,7 +2130,7 @@ decisions:
     real embeddings first.'
   - 'Approximate neighbours for hdbscan and dbscan: not written; the spanning tree and the eps
     neighbourhoods need all pairs (D-65).'
-  - 'Settings of an approximate backend, as the fastumap issue asked: nothing to expose; statsx has no
+  - 'Settings of an approximate backend: nothing to expose; statsx has no
     backend.'
   - 'Keep the distances of the caller: not used; the fit would hold numbers that do not follow from its
     data.'
@@ -2232,14 +2231,14 @@ decisions:
   needs:
   - MG-5
   alternatives:
-  - 'A batch_size keyword of kmeans, or a switch by the number of rows as fastumap does: not used; one
+  - 'A batch_size keyword of kmeans, or a switch by the number of rows: not used; one
     call would be two algorithms.'
   - 'Random rows as the start, as in the paper: measured on 6 data sets of 100,000 rows in 40 groups,
     mean inertia 1.027 of the best of three Lloyd runs, against 1.022 and 1.013 for k-means++ on the
     sample (100 batches of 1,000 and 30 of 10,000).'
   - 'k-means++ on all rows: not used; 1.028 to 1.030 on the same data, and at 100,000 x 1,024 it took
     6.6 s of seeding and assignment against 1.0 s.'
-  - '100 batches of 10,000, as fastumap: not the default; on 100,000 x 1,024 it ended 0.035% above
+  - '100 batches of 10,000: not the default; on 100,000 x 1,024 it ended 0.035% above
     Lloyd in 12 s, against 0.054% in 5 s for 30.'
   - 'Early stopping and moving small centres, as scikit-learn does: not used; no paper.'
   - 'Cosine distance: not written; no paper here for a spherical mini-batch.'
@@ -2259,7 +2258,7 @@ decisions:
   needs:
   - MG-5
   alternatives:
-  - 'A neighbour-graph tree, as fastumap: refused again (D-65).'
+  - 'A neighbour-graph tree: refused again (D-65).'
   - 'Keep the distances for narrow rows too: not used; at 8,000 rows of 16 columns it took 1.3 s
     against 1.0 s.'
   - 'A larger limit, or one set from free memory: not used; the memory of a call would not be
@@ -2267,8 +2266,7 @@ decisions:
   - 'float32 distances with an exact step inside Prim: not written.'
   consequences: 'hdbscan on 4 threads, both builds timed in one process: 1,024 columns 2,000 rows
     2.23 to 0.62 s, 5,000 rows 9.9 to 4.2 s, 8,000 rows 24.3 to 9.8 s; unchanged at 12,000 rows and on
-    16 columns, with equal labels everywhere. k_distances took about the same time. fastumap, which
-    joins 30 neighbours only, took 3.2 s at 5,000 rows.'
+    16 columns, with equal labels everywhere. k_distances took about the same time.'
 
 - id: D-85
   text: 'The exact neighbour search returns the k rows of smallest dist2 over all references, ties by
@@ -2301,7 +2299,7 @@ decisions:
   needs:
   - MG-5
   alternatives:
-  - 'A default of 20,000 rows, as fastumap: not used; a result would change without a request, and a
+  - 'A default of 20,000 rows: not used; a result would change without a request, and a
     small cluster can be missing from a sample.'
   - 'The name sample_size, as scikit-learn silhouette_score: not used; sample_size_* in statsx.design
     computes the sample size of a power analysis.'

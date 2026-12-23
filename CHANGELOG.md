@@ -19,8 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 What is in 0.2:
 
-- Not in 0.2: the switch from `fastumap` (MG-5). `fastumap` is deprecated. The speed page still
-  compares the two on the calls both have.
 - Every fit, test and check has an `assumption` field that says what the number rests on.
 - Checks that look for what contradicts the assumption: `TrendFit.predictive_check`,
   `DurationModel.check`, and `normality` on the paired tests. `anomaly_scores` refuses to flag when its
@@ -28,8 +26,7 @@ What is in 0.2:
 - `anomaly_scores`: flags from a local-level or local-trend filter at a stated false-alarm rate.
 - Methods for trends, durations and Bayes, among them the trend of the true count when records can be
   missed (`fit_trend_with_detection`).
-- `pca` and `elbow_k` read a float32 array without copying it, and a page that compares the speed and
-  memory with `fastumap`.
+- `pca` and `elbow_k` read a float32 array without copying it.
 
 ### Fixed
 
@@ -348,7 +345,6 @@ What is in 0.2:
 
 - `statsx.clustering.elbow_k` picks the number of clusters at the elbow of the k-means inertia, by
   the Kneedle algorithm, and returns the curve it used. `find_knees` is the algorithm alone. The
-  new page "Move from fastumap" maps each call of fastumap to statsx.
 
 ## [0.1.70] - 2026-11-24
 
