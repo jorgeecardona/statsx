@@ -19,7 +19,6 @@ needs:
       - "test:tests/test_assumption_checks.py::test_the_duration_check_finds_runs_that_follow_their_predecessors"
       - "test:tests/test_assumption_checks.py::test_the_paired_t_test_carries_the_normality_of_the_differences"
       - "test:tests/test_assumption_checks.py::test_tost_of_pairs_carries_the_normality_of_the_differences"
-    must: false
     attestation:
       who: claude-sonnet-5-5
       date: '2026-12-20'
@@ -36,4 +35,3 @@ needs:
       low-dimensional projections first.
     sources:
       - {kind: primary, date: 2026-11-18, who: maintainer, quote: "check if two sets of points come from the same distributions"}
-    must: false

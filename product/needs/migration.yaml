@@ -16,7 +16,6 @@ needs:
       - "test:tests/test_clustering.py::test_the_elbow_result_holds_the_curve_it_used"
       - "test:tests/test_clustering.py::test_the_elbow_picks_a_k_for_uniform_data_which_has_no_clusters"
       - "test:tests/test_clustering.py::test_the_elbow_checks_its_input"
-    must: false
 
   - id: MG-2
     text: >
@@ -37,7 +36,6 @@ needs:
       - "test:tests/test_density_clustering.py::test_cosine_densities_ignore_the_length_of_a_row"
       - "test:tests/test_density_clustering.py::test_cosine_scaled_copies_are_at_distance_zero_and_stabilities_stay_finite"
       - "test:tests/test_density_clustering.py::test_cosine_density_functions_refuse_zero_rows_and_unknown_metrics"
-    must: false
 
   - id: MG-3
     text: >
@@ -51,7 +49,6 @@ needs:
       - "test:tests/test_clustering.py::test_a_fit_assigns_in_its_own_distance"
       - "test:tests/test_clustering.py::test_assign_clusters_checks_its_input"
       - "test:tests/test_clustering.py::test_kmeans_and_the_silhouette_are_unchanged_far_from_the_origin"
-    must: false
 
   - id: MG-4
     text: >
@@ -62,7 +59,6 @@ needs:
     proofs:
       - "test:tests/test_clustering.py::test_the_dispersion_is_the_mean_distance_of_each_cluster_to_its_centre"
       - "test:tests/test_clustering.py::test_a_wide_cluster_has_a_larger_dispersion_than_a_tight_one_of_the_same_size"
-    must: false
 
   - id: MG-5
     text: When the caller works on 1024-column float32 embeddings, they can run kmeans, pca and
@@ -73,7 +69,6 @@ needs:
     proofs:
     - test:tests/test_float32.py::test_float32_input_is_not_copied
     - test:tests/test_float32.py::test_float32_input_gives_the_bytes_of_its_float64_copy
-    must: false
 
   - id: MG-6
     text: >
@@ -89,7 +84,6 @@ needs:
       - "test:tests/test_threads.py::test_the_variable_sets_the_default_and_an_argument_wins"
       - "test:tests/test_threads.py::test_two_processes_give_the_same_bytes"
       - "test:tests/test_threads.py::test_calls_from_several_threads_give_what_one_thread_gives"
-    must: false
 
   - id: MG-7
     text: >
@@ -109,7 +103,6 @@ needs:
       - "test:tests/test_umap.py::test_a_warm_fit_survives_a_save_and_a_load"
       - "test:tests/test_umap.py::test_a_file_of_format_version_1_loads_as_a_cold_fit"
       - "test:tests/test_umap.py::test_a_warm_file_with_values_a_fit_cannot_have_is_refused"
-    must: false
 
   - id: MG-8
     text: >
@@ -134,7 +127,6 @@ needs:
       - "test:tests/test_labels.py::test_label_agreement_equals_its_definition"
       - "test:tests/test_labels.py::test_label_agreement_with_the_cosine_distance_ignores_the_length_of_a_row"
       - "test:tests/test_labels.py::test_label_agreement_checks_its_input"
-    must: false
 
   - id: MG-9
     text: >
@@ -157,7 +149,6 @@ needs:
       - "test:tests/test_neighbors.py::test_preservation_on_a_sample_is_the_mean_over_those_rows"
       - "test:tests/test_neighbors.py::test_a_sample_leaves_out_the_row_itself_when_it_has_many_copies"
       - "test:tests/test_neighbors.py::test_a_fit_from_a_given_table_survives_a_save_and_older_files_say_exact"
-    must: false
 
   - id: MG-10
     text: >
@@ -174,7 +165,6 @@ needs:
       - "test:tests/test_pca.py::test_principal_components_first_let_the_elbow_find_the_groups_of_wide_data"
       - "test:tests/test_pca.py::test_principal_components_lose_groups_that_differ_in_a_small_direction"
       - "test:tests/test_pca.py::test_pca_checks_its_input"
-    must: false
 
   - id: MG-11
     text: >
@@ -184,7 +174,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-12
     text: >
@@ -193,7 +182,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-13
     text: >
@@ -203,7 +191,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-14
     text: >
@@ -213,7 +200,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-15
     text: >
@@ -222,7 +208,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-16
     text: >
@@ -232,7 +217,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-17
     text: >
@@ -242,7 +226,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-18
     text: >
@@ -251,7 +234,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-19
     text: >
@@ -261,7 +243,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-20
     text: >
@@ -270,7 +251,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-21
     text: >
@@ -279,7 +259,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-22
     text: >
@@ -288,7 +267,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-23
     text: >
@@ -297,7 +275,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-24
     text: >
@@ -306,7 +283,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-25
     text: >
@@ -315,7 +291,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-26
     text: >
@@ -324,7 +299,6 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "extract every possible piece of every feature that we don't have, and add it as a need for us"}
     proofs: []
-    must: false
 
   - id: MG-27
     text: >
@@ -336,4 +310,3 @@ needs:
     sources:
       - {kind: primary, date: 2026-12-20, who: maintainer, quote: "the only real thing there is that the tool has to be fast, in the situations of one single virtual CPU, like in Amazon or Google, where you usually have a fraction of a CPU"}
     proofs: []
-    must: false

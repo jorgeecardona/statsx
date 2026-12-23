@@ -103,7 +103,6 @@ needs:
     proofs:
       - "test:tests/test_pairwise.py::test_elo_is_the_strength_on_the_400_per_factor_10_scale"
       - "test:tests/test_pairwise.py::test_elo_interval_holds_the_rating_and_moves_with_the_base"
-    must: false
 
   - id: CO-9
     text: >
@@ -115,7 +114,6 @@ needs:
       - "test:tests/test_rating.py::test_a_player_without_games_keeps_the_rating_and_the_rd_grows"
       - "test:tests/test_rating.py::test_elo_update_is_zero_sum_and_moves_by_k_times_the_surprise"
       - "test:tests/test_rating.py::test_online_elo_recovers_the_odds_it_is_fed"
-    must: false
 
   - id: CO-10
     text: >
@@ -127,7 +125,6 @@ needs:
       - "test:tests/test_judge_fits.py::test_judges_that_agree_are_rarely_called_different"
       - "test:tests/test_judge_fits.py::test_judges_that_rank_the_systems_in_opposite_orders_are_found"
       - "test:tests/test_judge_fits.py::test_a_judge_that_does_not_link_all_systems_is_refused_and_named"
-    must: false
 
   - id: CO-11
     text: >
@@ -140,7 +137,6 @@ needs:
       - "test:tests/test_cost_by_task.py::test_resampling_tasks_covers_where_exchangeable_attempts_do_not"
       - "test:tests/test_cost_by_task.py::test_the_draws_are_total_cost_over_total_passes_of_a_task_resample"
       - "test:tests/test_cost_by_task.py::test_a_resample_with_no_pass_has_no_upper_bound"
-    must: false
 
   - id: CO-12
     text: >
@@ -154,7 +150,6 @@ needs:
       - "test:tests/test_tokens_censored.py::test_without_censored_rows_the_fit_is_the_exact_one"
       - "test:tests/test_tokens_censored.py::test_the_gradient_and_hessian_match_finite_differences"
       - "test:tests/test_tokens_censored.py::test_a_task_where_every_run_hit_the_budget_is_left_out_and_named"
-    must: false
 
   - id: CO-13
     text: >
@@ -168,7 +163,6 @@ needs:
       - "test:tests/test_matched_cost.py::test_the_reach_matches_the_target_exactly"
       - "test:tests/test_matched_cost.py::test_an_infra_offset_does_not_leak_into_the_cost"
       - "test:tests/test_matched_cost.py::test_an_unreachable_reference_gives_inf"
-    must: false
   - id: CO-14
     text: When the caller corrects many p-values with Benjamini-Hochberg, a p-value
       that sits exactly on k alpha / m is rejected, so that the result equals exact

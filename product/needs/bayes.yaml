@@ -8,7 +8,6 @@ needs:
       Dirichlet-Multinomial), they can get the posterior in closed form as a named object.
     sources:
       - {kind: secondary, date: 2026-11-12, locator: "design draft from a consumer project (private, not linked)"}
-    must: true
     proofs:
       - "test:tests/test_conjugate.py::test_each_conjugate_update_returns_the_closed_form_posterior_as_a_named_object"
     attestation:
@@ -52,7 +51,6 @@ needs:
       refuses the result when it fails.
     sources:
       - {kind: secondary, date: 2026-11-12, locator: "design draft from a consumer project (private, not linked)"}
-    must: true
     proofs:
       - "test:tests/test_diagnostics.py::test_one_check_reports_rhat_ess_and_divergences_and_refuses_when_any_fails"
       - "test:tests/test_diagnostics.py::test_matches_arviz_on_a_fixed_ar1_sample"
